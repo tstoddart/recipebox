@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -734,4 +735,66 @@ func TestStaticAndSPAEndpoints(t *testing.T) {
 
 func strPtr(s string) *string {
 	return &s
+}
+
+func TestChatWaitroseActions(t *testing.T) {
+	server, cleanup := setupTestServer(t)
+	defer cleanup()
+
+	var receivedSetQty map[string]any
+	mockShopper := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/api/waitrose/trolley":
+			_, _ = w.Write([]byte(`{
+				"order_id": "1072692900",
+				"order_context": {
+					"order_id": "1072991902",
+					"order_state": "PENDING",
+					"amendable_order": {
+						"order_id": "1072692900",
+						"status": "PLACED",
+						"slot_start": "2026-12-07T08:00:00.000Z",
+						"amend_cutoff": "2026-12-06T23:00:00.000Z"
+					}
+				},
+				"items": [
+					{"line_number": "043004", "name": "Essential Free Range Double Cream Small", "size": "150ml", "quantity": 1, "uom": "C62"}
+				]
+			}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/api/waitrose/trolley/set-quantity":
+			_ = json.NewDecoder(r.Body).Decode(&receivedSetQty)
+			_, _ = w.Write([]byte(`{"success": true, "product_id": "043004", "quantity": 0, "message": "Removed from Waitrose trolley"}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer mockShopper.Close()
+
+	server.cfg.ShopperURL = mockShopper.URL
+
+	summary := server.fetchShopperTrolleySummary(context.Background())
+	if !bytes.Contains([]byte(summary), []byte("043004")) || !bytes.Contains([]byte(summary), []byte("Double Cream")) {
+		t.Fatalf("expected trolley summary to contain item details, got: %s", summary)
+	}
+
+	execBody, _ := json.Marshal(models.ExecuteActionPayload{
+		Action: map[string]any{
+			"type":        "waitrose_remove_item",
+			"order_id":    "1072692900",
+			"line_number": "043004",
+			"item_name":   "Essential Free Range Double Cream Small",
+		},
+	})
+	req := httptest.NewRequest("POST", "/api/chat/execute-action", bytes.NewReader(execBody))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	server.Router().ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200 executing waitrose_remove_item, got %d: %s", w.Code, w.Body.String())
+	}
+	if receivedSetQty["line_number"] != "043004" || receivedSetQty["quantity"] != float64(0) || receivedSetQty["order_id"] != "1072692900" {
+		t.Fatalf("unexpected shopper payload: %+v", receivedSetQty)
+	}
 }

@@ -66,6 +66,18 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 	}
 	recipeSummary := strings.Join(recipeLines, "\n")
 
+	waitroseContextSection := ""
+	waitroseActionsDoc := ""
+	if s.cfg.ShopperURL != "" {
+		if wSummary := s.fetchShopperTrolleySummary(r.Context()); wSummary != "" {
+			waitroseContextSection = "\nWaitrose Trolley & Upcoming Order:\n" + wSummary + "\n"
+			waitroseActionsDoc = `,
+        {"type": "waitrose_remove_item", "order_id": "...", "line_number": "...", "item_name": "...", "label": "🗑️ Remove <item> from Waitrose order #<order_id>"},
+        {"type": "waitrose_set_qty", "order_id": "...", "line_number": "...", "quantity": 2, "uom": "C62", "item_name": "...", "label": "✏️ Update <item> to <qty> in Waitrose order #<order_id>"},
+        {"type": "waitrose_add_item", "order_id": "...", "query": "...", "quantity": 1, "unit": "", "label": "🛒 Add <item> to Waitrose order #<order_id>"}`
+		}
+	}
+
 	sysPrompt := fmt.Sprintf(`
 You are a helpful household Chef & Meal Planning Assistant.
 
@@ -116,7 +128,7 @@ Respond in JSON format:
             "label": "📅 Add Entire Plan to Meal Planner"
         },
         {"type": "schedule_meal", "date": "YYYY-MM-DD", "slot": "dinner", "recipe_id": "...", "recipe_name": "...", "label": "..."},
-        {"type": "add_groceries", "items": ["item 1", "item 2"], "label": "..."}
+        {"type": "add_groceries", "items": ["item 1", "item 2"], "label": "..."}%s
     ]
 }
 
@@ -125,7 +137,7 @@ Today is %s (%s).
 Schedule upcoming dinners using Monday-to-Sunday dates (%s to %s).
 Current weekly plan (%s to %s):
 %s
-`, recipeSummary, nextStartWeek, now.Format("Monday, 02 January 2006"), now.Format("2006-01-02"), nextStartWeek, nextEndWeek, startWeek, endWeek, planSummary)
+%s`, recipeSummary, nextStartWeek, waitroseActionsDoc, now.Format("Monday, 02 January 2006"), now.Format("2006-01-02"), nextStartWeek, nextEndWeek, startWeek, endWeek, planSummary, waitroseContextSection)
 
 	reqID := strings.TrimSpace(req.RequestID)
 	if len(reqID) > maxChatRequestIDLen {
@@ -176,6 +188,11 @@ Current weekly plan (%s to %s):
 		if shouldAutoExecute && len(chatResp.Actions) > 0 {
 			var executedMessages []string
 			for i := range chatResp.Actions {
+				actionType, _ := chatResp.Actions[i]["type"].(string)
+				// Never auto-execute Waitrose trolley mutations; always require explicit button confirmation.
+				if strings.HasPrefix(actionType, "waitrose_") {
+					continue
+				}
 				res, err := s.executeSingleAction(chatResp.Actions[i])
 				if err == nil {
 					chatResp.Actions[i]["applied"] = true
@@ -616,9 +633,197 @@ func (s *Server) executeSingleAction(action map[string]any) (map[string]any, err
 			"message": fmt.Sprintf("Generated %d grocery items from scheduled meals", len(items)),
 		}, nil
 
+	case "waitrose_remove_item", "waitrose_set_qty":
+		if s.cfg.ShopperURL == "" {
+			return nil, fmt.Errorf("SHOPPER_URL is not configured")
+		}
+		lineNumber, _ := action["line_number"].(string)
+		if strings.TrimSpace(lineNumber) == "" {
+			return nil, fmt.Errorf("line_number is required")
+		}
+		orderID, _ := action["order_id"].(string)
+		uom, _ := action["uom"].(string)
+		if uom == "" {
+			uom = "C62"
+		}
+		qty := 0.0
+		if actionType == "waitrose_set_qty" {
+			if q, ok := action["quantity"].(float64); ok {
+				qty = q
+			}
+		}
+		itemName, _ := action["item_name"].(string)
+		if itemName == "" {
+			itemName = lineNumber
+		}
+		payload := map[string]any{
+			"line_number": strings.TrimSpace(lineNumber),
+			"quantity":    qty,
+			"uom":         uom,
+			"order_id":    strings.TrimSpace(orderID),
+		}
+		respMap, err := s.postShopperJSON("/api/waitrose/trolley/set-quantity", payload)
+		if err != nil {
+			return nil, err
+		}
+		if okVal, _ := respMap["success"].(bool); !okVal {
+			msg, _ := respMap["message"].(string)
+			if msg == "" {
+				msg = "Waitrose trolley update failed"
+			}
+			return nil, fmt.Errorf("%s", msg)
+		}
+		msg, _ := respMap["message"].(string)
+		if qty == 0 {
+			msg = fmt.Sprintf("Removed %s from Waitrose order", itemName)
+		} else if msg == "" {
+			msg = fmt.Sprintf("Updated %s quantity to %g", itemName, qty)
+		}
+		return map[string]any{"status": "ok", "message": msg}, nil
+
+	case "waitrose_add_item":
+		if s.cfg.ShopperURL == "" {
+			return nil, fmt.Errorf("SHOPPER_URL is not configured")
+		}
+		query, _ := action["query"].(string)
+		if strings.TrimSpace(query) == "" {
+			query, _ = action["item_name"].(string)
+		}
+		if strings.TrimSpace(query) == "" {
+			return nil, fmt.Errorf("query is required")
+		}
+		qty := 1.0
+		if q, ok := action["quantity"].(float64); ok && q > 0 {
+			qty = q
+		}
+		unit, _ := action["unit"].(string)
+		orderID, _ := action["order_id"].(string)
+		payload := map[string]any{
+			"source": "recipebox-chat",
+			"items": []map[string]any{
+				{
+					"name":     strings.TrimSpace(query),
+					"quantity": qty,
+					"unit":     strings.TrimSpace(unit),
+				},
+			},
+		}
+		if strings.TrimSpace(orderID) != "" {
+			payload["target_order_id"] = strings.TrimSpace(orderID)
+		}
+		respMap, err := s.postShopperJSON("/api/shopping-lists", payload)
+		if err != nil {
+			return nil, err
+		}
+		jobID, _ := respMap["job_id"].(string)
+		return map[string]any{
+			"status":  "ok",
+			"message": fmt.Sprintf("Submitted %s to Waitrose shopper (job %s)", strings.TrimSpace(query), jobID),
+		}, nil
+
 	default:
 		return map[string]any{"status": "ignored", "action": actionType}, nil
 	}
+}
+
+func (s *Server) fetchShopperTrolleySummary(ctx context.Context) string {
+	reqCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, s.cfg.ShopperURL+"/api/waitrose/trolley", nil)
+	if err != nil {
+		return ""
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return ""
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 400 {
+		return ""
+	}
+
+	var data struct {
+		OrderID      string `json:"order_id"`
+		OrderContext struct {
+			OrderID        string `json:"order_id"`
+			OrderState     string `json:"order_state"`
+			AmendableOrder *struct {
+				OrderID     string `json:"order_id"`
+				Status      string `json:"status"`
+				SlotStart   string `json:"slot_start"`
+				AmendCutoff string `json:"amend_cutoff"`
+			} `json:"amendable_order"`
+		} `json:"order_context"`
+		Items []struct {
+			LineNumber string  `json:"line_number"`
+			Name       string  `json:"name"`
+			Size       string  `json:"size"`
+			Quantity   float64 `json:"quantity"`
+			UOM        string  `json:"uom"`
+		} `json:"items"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
+		return ""
+	}
+
+	var sb strings.Builder
+	activeOID := data.OrderID
+	if activeOID == "" {
+		activeOID = data.OrderContext.OrderID
+	}
+	if data.OrderContext.AmendableOrder != nil {
+		ao := data.OrderContext.AmendableOrder
+		sb.WriteString(fmt.Sprintf("Upcoming/Amendable Order #%s (status: %s, delivery: %s, amend cutoff: %s)\n", ao.OrderID, ao.Status, ao.SlotStart, ao.AmendCutoff))
+	} else if activeOID != "" {
+		sb.WriteString(fmt.Sprintf("Active Trolley Order #%s (status: %s)\n", activeOID, data.OrderContext.OrderState))
+	}
+	if len(data.Items) == 0 {
+		sb.WriteString("No items currently in this trolley.")
+	} else {
+		sb.WriteString(fmt.Sprintf("Items in order #%s:\n", activeOID))
+		for _, it := range data.Items {
+			sizeStr := ""
+			if it.Size != "" {
+				sizeStr = " (" + it.Size + ")"
+			}
+			sb.WriteString(fmt.Sprintf("- [line_number=%s] %s%s × %g %s\n", it.LineNumber, it.Name, sizeStr, it.Quantity, it.UOM))
+		}
+	}
+	return strings.TrimSpace(sb.String())
+}
+
+func (s *Server) postShopperJSON(path string, payload any) (map[string]any, error) {
+	bodyBytes, err := json.Marshal(payload)
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.cfg.ShopperURL+path, strings.NewReader(string(bodyBytes)))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	var out map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return nil, fmt.Errorf("invalid shopper response (HTTP %d)", resp.StatusCode)
+	}
+	if resp.StatusCode >= 400 {
+		detail, _ := out["detail"].(string)
+		if detail == "" {
+			detail = fmt.Sprintf("shopper returned HTTP %d", resp.StatusCode)
+		}
+		return nil, fmt.Errorf("%s", detail)
+	}
+	return out, nil
 }
 
 func (s *Server) handleExecuteAction(w http.ResponseWriter, r *http.Request) {
