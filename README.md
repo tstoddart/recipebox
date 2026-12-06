@@ -6,14 +6,14 @@
 
 <p align="center">
   <strong>Your calm, self-hosted kitchen companion.</strong><br />
-  A mobile-first recipe library, weekly meal planner, smart shopping list, and optional AI chef — packed into a single ~10 MB Go binary.
+  A mobile-first recipe library, weekly meal planner, smart shopping list, and optional AI chef packed into a single ~10 MB Go binary.
 </p>
 
 ---
 
 ## Why The Recipe Box?
 
-Most self-hosted recipe managers feel like heavy enterprise apps requiring Postgres, multi-container Docker stacks, and hundreds of megabytes of RAM — while polished mobile apps lock your family recipes behind subscriptions and closed clouds.
+Most self-hosted recipe managers feel like heavy enterprise apps requiring Postgres, multi-container Docker stacks, and hundreds of megabytes of RAM. Polished mobile apps lock your family recipes behind subscriptions and closed clouds. I wanted something with good LLM integration for things like shopping list consolidation and recipe importing, whether from a photo or from a web URL.
 
 **The Recipe Box** takes a different approach:
 
@@ -43,7 +43,7 @@ Most self-hosted recipe managers feel like heavy enterprise apps requiring Postg
 - **Weekly Meal Planner**: Plan lunches and dinners with automatic serving scaling and a **"Tonight's dinner"** card right on the home screen.
 - **Smart Shopping List**:
   - Generates a consolidated grocery list from your weekly plan, grouped by supermarket aisle with pantry staples separated.
-  - **"Merge & clean"** combines duplicate ingredients across recipes, converts units cleanly, rounds fractional produce up to practical counts, turns garlic cloves into whole bulbs, and skips tap water.
+  - **"Merge & clean"** combines duplicate ingredients across recipes, converts units cleanly, rounds fractional produce up to practical counts, turns garlic cloves into whole bulbs, and skips tap water. It will also merge synonyms like aubergine and eggplant.
 - **Kitchen Cook Mode**: Big, readable step-by-step instructions, Screen Wake Lock so your phone stays awake, tap-to-start countdown timers with a floating timer bar, and a slide-up ingredients drawer.
 - **AI Kitchen Chef**: Ask for dinner ideas based on what you already have or love to cook, with one-tap buttons to save recipes, schedule meals, or add groceries — resilient to mobile screen-locks.
 - **Live Multi-Device Sync**: Server-Sent Events (SSE) keep phones, tablets, and desktops updated automatically — tick off an item in the supermarket and it updates everywhere.
