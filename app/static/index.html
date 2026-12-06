@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-linen-50 text-ink-900 dark:bg-espresso-950 dark:text-linen-100 antialiased">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>The Recipe Box</title>
+
+    <!-- PWA & Mobile Meta -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#FAF7F2">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3">
+
+    <!-- Apply saved theme & viewport chrome colour before first paint to prevent white PWA bars -->
+    <script>
+        (function () {
+            try {
+                var isDark = localStorage.getItem('chef_theme') === 'dark';
+                var bg = isDark ? '#161412' : '#FAF7F2';
+                if (isDark) document.documentElement.classList.add('dark');
+                document.documentElement.style.backgroundColor = bg;
+                var tc = document.querySelector('meta[name="theme-color"]');
+                if (tc) tc.setAttribute('content', bg);
+            } catch (e) {}
+        })();
+    </script>
+
+    <!-- Editorial Typography: Fraunces (display serif) & Plus Jakarta Sans (UI/body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Pre-compiled Tailwind CSS (offline-ready, zero runtime JIT) -->
+    <link rel="stylesheet" href="/app.css?v=11">
+
+    <!-- Alpine.js & Marked -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body class="flex flex-col overflow-hidden font-sans bg-linen-50 text-ink-900 dark:bg-espresso-950 dark:text-linen-100 transition-colors duration-150" x-data="mealApp" x-cloak>
+
+    <!-- Top Navigation Header -->
+    <header class="bg-linen-50 dark:bg-espresso-950 border-b border-linen-200 dark:border-espresso-800 z-30 pt-safe flex-shrink-0 transition-colors duration-150">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3">
+            <!-- Brand -->
+            <button @click="currentTab = 'recipes'" class="flex items-center space-x-2.5 text-left min-h-[44px] focus:outline-none">
+                <img src="/icon-192.png?v=3" alt="The Recipe Box" class="w-9 h-9 rounded-xl shadow-xs flex-shrink-0 object-cover">
+                <div>
+                    <h1 class="font-serif font-semibold text-lg tracking-tight text-ink-900 dark:text-linen-50 leading-none">The Recipe Box</h1>
+                    <p class="text-[11px] text-ink-500 dark:text-ink-400 font-medium mt-0.5 hidden sm:block">Family recipes &amp; weekly table</p>
+                </div>
+            </button>
+
+            <!-- Desktop Navigation Tabs -->
+            <div class="hidden lg:flex items-center space-x-1 bg-linen-100/80 dark:bg-espresso-900 p-1 rounded-2xl border border-linen-200/80 dark:border-espresso-800">
+                <button @click="currentTab = 'recipes'"
+                        class="px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center space-x-2 transition"
+                        :class="currentTab === 'recipes' ? 'bg-white dark:bg-espresso-800 text-brand-600 dark:text-brand-400 shadow-xs' : 'text-ink-600 dark:text-ink-400 hover:text-ink-900 dark:hover:text-linen-100'">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path stroke-linecap="round" stroke-linejoin="round" d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                    <span>Recipes</span>
+                </button>
+                <button @click="currentTab = 'planner'"
+                        class="px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center space-x-2 transition"
+                        :class="currentTab === 'planner' ? 'bg-white dark:bg-espresso-800 text-brand-600 dark:text-brand-400 shadow-xs' : 'text-ink-600 dark:text-ink-400 hover:text-ink-900 dark:hover:text-linen-100'">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M16 2v4M8 2v4M3 10h18"/></svg>
+                    <span>Planner</span>
+                </button>
+                <button @click="currentTab = 'groceries'"
+                        class="px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center space-x-2 transition relative"
+                        :class="currentTab === 'groceries' ? 'bg-white dark:bg-espresso-800 text-brand-600 dark:text-brand-400 shadow-xs' : 'text-ink-600 dark:text-ink-400 hover:text-ink-900 dark:hover:text-linen-100'">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m5 11 4-7M19 11l-4-7M2 11h20M3.5 11l1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4M9 11l1 9M15 11l-1 9"/></svg>
+                    <span>Groceries</span>
+                    <span x-show="groceryItems.filter(i => !i.checked).length > 0"
+                          class="ml-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-500 text-white leading-none"
+                          x-text="groceryItems.filter(i => !i.checked).length"></span>
+                </button>
+                <button @click="currentTab = 'chat'"
+                        class="px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center space-x-2 transition"
+                        :class="currentTab === 'chat' ? 'bg-white dark:bg-espresso-800 text-brand-600 dark:text-brand-400 shadow-xs' : 'text-ink-600 dark:text-ink-400 hover:text-ink-900 dark:hover:text-linen-100'">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    <span>Chef</span>
+                </button>
+            </div>
+
+            <!-- Utility Actions (44x44px touch targets) -->
+            <div class="flex items-center space-x-2">
+                <!-- Subtle SSE Live Sync Dot -->
+                <div class="h-11 sm:h-10 inline-flex items-center space-x-1.5 px-2.5 rounded-xl text-xs font-medium bg-linen-100 dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800"
+                     :class="sseConnected ? 'text-sage-600 dark:text-sage-400' : 'text-amber-600 dark:text-amber-400'"
+                     :title="sseConnected ? 'Live sync active' : 'Reconnecting'">
+                    <span class="w-2 h-2 rounded-full" :class="sseConnected ? 'bg-sage-500 dark:bg-sage-400' : 'bg-amber-500 animate-pulse'"></span>
+                    <span class="hidden sm:inline" x-text="sseConnected ? 'Synced' : 'Syncing'"></span>
+                </div>
+
+                <!-- Theme Toggle Button -->
+                <button @click="toggleTheme()"
+                        class="w-11 h-11 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-linen-100 hover:bg-linen-200 dark:bg-espresso-900 dark:hover:bg-espresso-800 text-ink-700 dark:text-linen-200 border border-linen-200 dark:border-espresso-800 transition"
+                        :title="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+                        :aria-label="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">
+                    <svg x-show="theme === 'dark'" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                    <svg x-show="theme === 'light'" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </button>
+
+                <!-- Add Recipe Button -->
+                <button @click="importModalOpen = true"
+                        class="h-11 sm:h-10 px-3 sm:px-3.5 inline-flex items-center justify-center space-x-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm shadow-xs transition"
+                        title="Add recipe from photo or link"
+                        aria-label="Add recipe">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg>
+                    <span class="hidden sm:inline">Add recipe</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Body -->
+    <main class="flex-1 min-h-0 overscroll-contain max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4"
+          :class="currentTab === 'chat' ? 'overflow-hidden pb-3 lg:pb-4 flex flex-col' : 'overflow-y-auto pb-8 lg:pb-12'">
+
+        <!-- ================= TAB 1: RECIPES ================= -->
+        <section x-show="currentTab === 'recipes'" x-transition class="space-y-5">
+
+            <!-- Tonight's Dinner Quick-Launch Banner -->
+            <template x-if="tonightsDinner">
+                <div class="bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 rounded-2xl p-3.5 sm:p-4 shadow-card flex items-center justify-between gap-3.5">
+                    <div class="flex items-center space-x-3.5 min-w-0">
+                        <template x-if="tonightsDinner.recipe && tonightsDinner.recipe.image_filename">
+                            <img :src="'/images/' + tonightsDinner.recipe.image_filename"
+                                 :alt="tonightsDinner.recipe.name"
+                                 class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover flex-shrink-0 border border-linen-200 dark:border-espresso-800">
+                        </template>
+                        <div class="min-w-0">
+                            <div class="flex items-center space-x-1.5 text-xs font-semibold text-brand-600 dark:text-brand-400 whitespace-nowrap overflow-hidden">
+                                <span class="w-1.5 h-1.5 rounded-full bg-brand-500 flex-shrink-0"></span>
+                                <span x-text="tonightsDinner.entry.slot === 'lunch' ? 'Today’s lunch' : 'Tonight’s dinner'"></span>
+                                <template x-if="tonightsDinner.recipe && tonightsDinner.recipe.total_time_minutes">
+                                    <span class="text-ink-400 font-normal hidden sm:inline" x-text="'· ' + tonightsDinner.recipe.total_time_minutes + ' min'"></span>
+                                </template>
+                            </div>
+                            <h2 class="font-serif font-semibold text-base sm:text-lg text-ink-900 dark:text-linen-50 truncate"
+                                x-text="tonightsDinner.entry.recipe_name || (tonightsDinner.recipe && tonightsDinner.recipe.name) || tonightsDinner.entry.custom_title"></h2>
+                        </div>
+                    </div>
+                    <template x-if="tonightsDinner.recipe">
+                        <button @click="openRecipe(tonightsDinner.recipe, tonightsDinner.entry.servings); toggleCookMode()"
+                                class="min-h-[44px] px-4 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold inline-flex items-center space-x-1.5 flex-shrink-0 shadow-xs transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                            <span class="hidden sm:inline">Start cooking</span>
+                            <span class="sm:hidden">Cook</span>
+                        </button>
+                    </template>
+                </div>
+            </template>
+
+            <!-- Search & Filters -->
+            <div class="space-y-3">
+                <div class="flex items-center space-x-2">
+                    <div class="relative flex-1">
+                        <input type="text"
+                               x-model="searchQuery"
+                               @input.debounce.300ms="fetchRecipes()"
+                               placeholder="Search recipes, ingredients, tags..."
+                               class="w-full min-h-[44px] bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 rounded-xl pl-10 pr-10 py-2.5 text-sm text-ink-900 dark:text-linen-100 placeholder-ink-400 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 shadow-2xs transition">
+                        <svg class="w-4 h-4 text-ink-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.3-4.3"/></svg>
+                        <button x-show="searchQuery"
+                                @click="searchQuery = ''; fetchRecipes()"
+                                aria-label="Clear search"
+                                class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-ink-400 hover:text-ink-900 dark:hover:text-linen-100 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                    <select x-model="sortBy"
+                            @change="applyRecipeSorting()"
+                            aria-label="Sort recipes"
+                            class="min-h-[44px] bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-700 dark:text-linen-200 focus:outline-none focus:border-brand-500 shadow-2xs transition">
+                        <option value="recent">Recent</option>
+                        <option value="name">A–Z</option>
+                        <option value="time">Quickest</option>
+                        <option value="fav">Favourites</option>
+                    </select>
+                </div>
+
+                <!-- Category Filter Chips (touch-friendly 44px height) -->
+                <div class="flex items-center space-x-2 overflow-x-auto pb-1 no-scrollbar">
+                    <button @click="selectedCategory = ''; favoritesOnly = false; fetchRecipes()"
+                            class="min-h-[40px] px-4 py-2 rounded-full border text-xs sm:text-sm font-semibold whitespace-nowrap transition"
+                            :class="!selectedCategory && !favoritesOnly ? 'bg-ink-900 dark:bg-linen-100 text-linen-50 dark:text-ink-900 border-ink-900 dark:border-linen-100 shadow-xs' : 'bg-white dark:bg-espresso-900 border-linen-200 dark:border-espresso-800 text-ink-600 dark:text-ink-400 hover:text-ink-900 dark:hover:text-linen-100'">
+                        All (<span x-text="recipes.length"></span>)
+                    </button>
+                    <button @click="favoritesOnly = !favoritesOnly; selectedCategory = ''; fetchRecipes()"
+                            class="min-h-[40px] px-4 py-2 rounded-full border text-xs sm:text-sm font-semibold whitespace-nowrap inline-flex items-center space-x-1.5 transition"
+                            :class="favoritesOnly ? 'bg-brand-500 text-white border-brand-500 shadow-xs' : 'bg-white dark:bg-espresso-900 border-linen-200 dark:border-espresso-800 text-ink-600 dark:text-ink-400 hover:text-ink-900 dark:hover:text-linen-100'">
+                        <svg class="w-3.5 h-3.5" :fill="favoritesOnly ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                        <span>Favourites</span>
+                    </button>
+                    <template x-for="cat in categories" :key="cat">
+                        <button @click="selectedCategory = (selectedCategory === cat ? '' : cat); favoritesOnly = false; fetchRecipes()"
+                                class="min-h-[40px] px-4 py-2 rounded-full border text-xs sm:text-sm font-semibold whitespace-nowrap transition"
+                                :class="selectedCategory === cat ? 'bg-brand-500 text-white border-brand-500 shadow-xs' : 'bg-white dark:bg-espresso-900 border-linen-200 dark:border-espresso-800 text-ink-600 dark:text-ink-400 hover:text-ink-900 dark:hover:text-linen-100'"
+                                x-text="cat">
+                        </button>
+                    </template>
+                </div>
+
+                <!-- Curated Tag Filter Bar (top 12 clean tags + All tags sheet) -->
+                <div x-show="curatedTags.length > 0" class="flex items-center space-x-1.5 overflow-x-auto pb-1 no-scrollbar">
+                    <template x-for="t in curatedTags" :key="t.tag">
+                        <button @click="toggleTagFilter(t.tag)"
+                                class="min-h-[36px] px-3 py-1.5 rounded-full border text-xs font-medium whitespace-nowrap inline-flex items-center space-x-1.5 transition"
+                                :class="selectedTag === t.tag ? 'bg-sage-500 text-white border-sage-500 font-semibold' : 'bg-linen-100/70 dark:bg-espresso-900/70 border-linen-200/90 dark:border-espresso-800 text-ink-600 dark:text-ink-400 hover:text-ink-900 dark:hover:text-linen-100'">
+                            <span x-text="t.tag.replace(/^#/, '')"></span>
+                            <span class="opacity-60 tabular-nums" x-text="t.count"></span>
+                        </button>
+                    </template>
+                    <button x-show="availableTags.length > curatedTags.length"
+                            @click="allTagsModalOpen = true"
+                            class="min-h-[36px] px-3 py-1.5 rounded-full border border-dashed border-linen-300 dark:border-espresso-700 text-xs font-medium text-ink-500 dark:text-ink-400 hover:text-brand-600 dark:hover:text-brand-400 whitespace-nowrap transition">
+                        All tags
+                    </button>
+                    <button x-show="selectedTag"
+                            @click="selectedTag = ''; fetchRecipes()"
+                            class="min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline whitespace-nowrap">
+                        Clear tag
+                    </button>
+                </div>
+            </div>
+
+            <!-- Editorial Recipe Grid (1-col mobile, 2-col tablet, 3-col desktop) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <template x-for="recipe in recipes" :key="recipe.id">
+                    <article @click="openRecipe(recipe)"
+                             class="bg-white dark:bg-espresso-900 border border-linen-200/90 dark:border-espresso-800 rounded-2xl overflow-hidden hover:border-linen-300 dark:hover:border-espresso-700 hover:shadow-md transition cursor-pointer flex flex-col group shadow-card">
+
+                        <!-- Recipe Photo -->
+                        <div class="relative aspect-[16/10] w-full bg-linen-100 dark:bg-espresso-800 overflow-hidden">
+                            <template x-if="recipe.image_filename">
+                                <img :src="'/images/' + recipe.image_filename"
+                                     :alt="recipe.name"
+                                     loading="lazy"
+                                     class="w-full h-full object-cover group-hover:scale-[1.03] transition duration-500">
+                            </template>
+                            <template x-if="!recipe.image_filename">
+                                <div class="w-full h-full flex items-center justify-center text-linen-400 dark:text-espresso-700">
+                                    <svg class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="1.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 11h18M5 11v6a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-6M12 3v3M8 5v2M16 5v2"/></svg>
+                                </div>
+                            </template>
+
+                            <!-- Subtle bottom scrim for legibility -->
+                            <div class="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/55 via-black/20 to-transparent pointer-events-none"></div>
+
+                            <!-- Favourite Button (44x44px touch target) -->
+                            <button @click.stop="toggleRecipeFav(recipe, $event)"
+                                    :aria-label="recipe.favorite ? 'Remove from favourites' : 'Add to favourites'"
+                                    class="absolute top-2 right-2 w-11 h-11 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md text-white transition flex items-center justify-center">
+                                <svg class="w-5 h-5 transition-transform active:scale-90"
+                                     :class="recipe.favorite ? 'text-brand-400 fill-brand-400' : 'text-white'"
+                                     :fill="recipe.favorite ? 'currentColor' : 'none'"
+                                     stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                                </svg>
+                            </button>
+
+                            <!-- Cook Time Badge -->
+                            <div class="absolute bottom-2.5 left-3 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-xs font-medium text-white inline-flex items-center space-x-1 tabular-nums">
+                                <svg class="w-3.5 h-3.5 opacity-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 6v6l4 2"/></svg>
+                                <span x-text="recipe.total_time_minutes ? recipe.total_time_minutes + ' min' : 'Quick'"></span>
+                            </div>
+                        </div>
+
+                        <!-- Recipe Info -->
+                        <div class="p-4 flex-1 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center space-x-1.5 mb-1 text-xs font-semibold text-brand-600 dark:text-brand-400 truncate">
+                                    <span x-text="recipe.recipe_category || 'Main'"></span>
+                                    <template x-if="recipe.recipe_cuisine">
+                                        <span class="truncate text-ink-400 font-normal">· <span x-text="recipe.recipe_cuisine"></span></span>
+                                    </template>
+                                </div>
+                                <h3 class="font-serif font-semibold text-lg text-ink-900 dark:text-linen-50 leading-snug line-clamp-2 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition" x-text="recipe.name"></h3>
+                                <p class="text-xs sm:text-sm text-ink-500 dark:text-ink-400 line-clamp-2 mt-1.5 leading-relaxed" x-text="recipe.description || 'Tap to view ingredients and step-by-step instructions.'"></p>
+                            </div>
+
+                            <div class="mt-3.5 pt-3 border-t border-linen-100 dark:border-espresso-800 flex items-center justify-between gap-2 text-xs text-ink-500 dark:text-ink-400">
+                                <span class="tabular-nums font-medium" x-text="formatServings(recipe.recipe_yield)"></span>
+                                <div class="flex items-center gap-1.5 overflow-hidden">
+                                    <template x-for="t in getCardTags(recipe)" :key="t">
+                                        <span @click.stop="toggleTagFilter(t)"
+                                              class="px-2 py-0.5 rounded-full text-xs font-medium bg-linen-100 dark:bg-espresso-800 text-ink-600 dark:text-ink-400 hover:text-brand-600 dark:hover:text-brand-400 truncate transition"
+                                              :class="selectedTag === t ? '!bg-sage-500 !text-white' : ''"
+                                              x-text="t.replace(/^#/, '')"></span>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                </template>
+            </div>
+
+            <!-- Empty State -->
+            <div x-show="!isLoadingRecipes && recipes.length === 0" class="text-center py-16 text-ink-500 dark:text-ink-400 space-y-3">
+                <svg class="w-10 h-10 mx-auto text-linen-400 dark:text-espresso-700" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.3-4.3"/></svg>
+                <p class="font-serif text-base text-ink-700 dark:text-linen-200">No recipes found matching your search.</p>
+                <button @click="searchQuery = ''; selectedCategory = ''; selectedTag = ''; favoritesOnly = false; fetchRecipes()"
+                        class="min-h-[44px] px-4 rounded-xl bg-linen-100 dark:bg-espresso-900 text-sm font-semibold text-brand-600 dark:text-brand-400 hover:bg-linen-200 dark:hover:bg-espresso-800 transition">
+                    Clear all filters
+                </button>
+            </div>
+
+            <!-- All Tags Sheet -->
+            <div x-show="allTagsModalOpen"
+                 @click.self="allTagsModalOpen = false"
+                 class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+                <div class="bg-white dark:bg-espresso-900 border-t sm:border border-linen-200 dark:border-espresso-800 rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[75vh] flex flex-col shadow-sheet pb-safe">
+                    <div class="w-10 h-1 rounded-full bg-linen-300 dark:bg-espresso-700 mx-auto mt-3 sm:hidden"></div>
+                    <div class="px-5 py-3.5 border-b border-linen-200 dark:border-espresso-800 flex items-center justify-between">
+                        <h3 class="font-serif font-semibold text-base text-ink-900 dark:text-linen-50">Browse tags</h3>
+                        <button @click="allTagsModalOpen = false" class="w-10 h-10 rounded-xl flex items-center justify-center text-ink-500 hover:text-ink-900 dark:hover:text-linen-100">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                    <div class="p-4 overflow-y-auto flex flex-wrap gap-2">
+                        <template x-for="t in availableTags.filter(x => isDisplayTag(x.tag))" :key="t.tag">
+                            <button @click="toggleTagFilter(t.tag); allTagsModalOpen = false"
+                                    class="min-h-[40px] px-3.5 py-1.5 rounded-full border text-xs font-medium inline-flex items-center space-x-1.5 transition"
+                                    :class="selectedTag === t.tag ? 'bg-sage-500 text-white border-sage-500' : 'bg-linen-50 dark:bg-espresso-950 border-linen-200 dark:border-espresso-800 text-ink-700 dark:text-linen-200'">
+                                <span x-text="t.tag.replace(/^#/, '')"></span>
+                                <span class="opacity-60 tabular-nums" x-text="t.count"></span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ================= TAB 2: MEAL PLANNER ================= -->
+        <section x-show="currentTab === 'planner'" x-transition class="space-y-5">
+            <!-- Week Header & Generate Action -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center justify-between sm:justify-start sm:space-x-3 bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 rounded-2xl p-2 shadow-2xs">
+                    <button @click="changeWeek(-1)"
+                            aria-label="Previous week"
+                            class="w-11 h-11 rounded-xl bg-linen-50 dark:bg-espresso-950 hover:bg-linen-100 dark:hover:bg-espresso-800 text-ink-700 dark:text-linen-200 flex items-center justify-center transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"/></svg>
+                    </button>
+                    <div class="text-center px-3">
+                        <h2 class="font-serif font-semibold text-base text-ink-900 dark:text-linen-50" x-text="(weekDays[0]?.monthDay || '') + ' – ' + (weekDays[6]?.monthDay || '')"></h2>
+                        <button x-show="weekOffset !== 0" @click="resetToCurrentWeek()" class="text-xs text-brand-600 dark:text-brand-400 font-medium hover:underline">Back to this week</button>
+                    </div>
+                    <button @click="changeWeek(1)"
+                            aria-label="Next week"
+                            class="w-11 h-11 rounded-xl bg-linen-50 dark:bg-espresso-950 hover:bg-linen-100 dark:hover:bg-espresso-800 text-ink-700 dark:text-linen-200 flex items-center justify-center transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
+                    </button>
+                </div>
+
+                <button @click="generateGroceriesFromWeek()"
+                        :disabled="isGeneratingGroceries"
+                        class="min-h-[48px] px-5 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm inline-flex items-center justify-center space-x-2 shadow-xs transition disabled:opacity-50">
+                    <svg x-show="!isGeneratingGroceries" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m5 11 4-7M19 11l-4-7M2 11h20M3.5 11l1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4"/></svg>
+                    <span x-text="isGeneratingGroceries ? 'Updating shopping list...' : 'Build shopping list for this week'"></span>
+                </button>
+            </div>
+
+            <!-- Days Grid (1-col mobile, 2-col tablet, 3-col desktop) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <template x-for="day in weekDays" :key="day.iso">
+                    <div class="bg-white dark:bg-espresso-900 border rounded-2xl p-4 shadow-card flex flex-col justify-between space-y-3 transition"
+                         :class="day.isToday ? 'border-brand-500 ring-2 ring-brand-500/15' : 'border-linen-200 dark:border-espresso-800'">
+
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-2">
+                                <span class="font-serif font-semibold text-base text-ink-900 dark:text-linen-50" x-text="day.dayName"></span>
+                                <span class="text-xs text-ink-500 dark:text-ink-400" x-text="day.monthDay"></span>
+                                <span x-show="day.isToday" class="px-2 py-0.5 rounded-full bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 text-xs font-semibold">Today</span>
+                            </div>
+                            <button @click="openAddMealModal(day.iso, 'dinner')"
+                                    :aria-label="'Add meal for ' + day.dayName"
+                                    class="w-10 h-10 rounded-xl bg-linen-100 dark:bg-espresso-800 hover:bg-brand-50 dark:hover:bg-brand-900/30 text-ink-700 dark:text-linen-200 hover:text-brand-600 dark:hover:text-brand-400 flex items-center justify-center transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+                            </button>
+                        </div>
+
+                        <!-- Planned Meals List -->
+                        <div class="space-y-2.5 flex-1">
+                            <!-- Lunch Entries -->
+                            <template x-for="entry in getEntriesForDaySlot(day.iso, 'lunch')" :key="entry.id">
+                                <div class="bg-linen-50 dark:bg-espresso-950/70 border border-linen-200/80 dark:border-espresso-800 rounded-xl p-2.5 flex items-center justify-between gap-2.5">
+                                    <div class="flex items-center space-x-2.5 min-w-0 flex-1 cursor-pointer"
+                                         @click="entry.recipe_id && openRecipeById(entry.recipe_id, entry.servings)">
+                                        <template x-if="entry.recipe_image || (entry.recipe && entry.recipe.image_filename)">
+                                            <img :src="'/images/' + (entry.recipe_image || entry.recipe.image_filename)"
+                                                 alt=""
+                                                 class="w-11 h-11 rounded-lg object-cover flex-shrink-0 border border-linen-200 dark:border-espresso-800">
+                                        </template>
+                                        <div class="min-w-0">
+                                            <span class="block text-[11px] font-semibold uppercase tracking-wider text-sage-600 dark:text-sage-400">Lunch</span>
+                                            <p class="font-medium text-sm text-ink-900 dark:text-linen-100 truncate hover:text-brand-600 dark:hover:text-brand-400 transition"
+                                               x-text="entry.recipe_name || (entry.recipe && entry.recipe.name) || entry.custom_title"></p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center space-x-1 flex-shrink-0">
+                                        <div class="flex items-center bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 rounded-lg tabular-nums">
+                                            <button @click.stop="updateEntryServings(entry, (entry.servings || 2) - 1)"
+                                                    aria-label="Decrease servings"
+                                                    class="w-8 h-8 flex items-center justify-center text-ink-500 hover:text-ink-900 dark:hover:text-linen-100 font-bold">−</button>
+                                            <span class="text-xs font-semibold text-ink-900 dark:text-linen-100 px-1" x-text="entry.servings || 2"></span>
+                                            <button @click.stop="updateEntryServings(entry, (entry.servings || 2) + 1)"
+                                                    aria-label="Increase servings"
+                                                    class="w-8 h-8 flex items-center justify-center text-ink-500 hover:text-ink-900 dark:hover:text-linen-100 font-bold">+</button>
+                                        </div>
+                                        <button @click="deleteMealEntry(entry.id, $event)"
+                                                aria-label="Remove meal"
+                                                class="w-8 h-8 rounded-lg flex items-center justify-center text-ink-400 hover:text-rose-500 transition">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <!-- Dinner Entries -->
+                            <template x-for="entry in getEntriesForDaySlot(day.iso, 'dinner')" :key="entry.id">
+                                <div class="bg-linen-50 dark:bg-espresso-950/70 border border-linen-200/80 dark:border-espresso-800 rounded-xl p-2.5 flex items-center justify-between gap-2.5">
+                                    <div class="flex items-center space-x-2.5 min-w-0 flex-1 cursor-pointer"
+                                         @click="entry.recipe_id && openRecipeById(entry.recipe_id, entry.servings)">
+                                        <template x-if="entry.recipe_image || (entry.recipe && entry.recipe.image_filename)">
+                                            <img :src="'/images/' + (entry.recipe_image || entry.recipe.image_filename)"
+                                                 alt=""
+                                                 class="w-11 h-11 rounded-lg object-cover flex-shrink-0 border border-linen-200 dark:border-espresso-800">
+                                        </template>
+                                        <div class="min-w-0">
+                                            <span class="block text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">Dinner</span>
+                                            <p class="font-medium text-sm text-ink-900 dark:text-linen-100 truncate hover:text-brand-600 dark:hover:text-brand-400 transition"
+                                               x-text="entry.recipe_name || (entry.recipe && entry.recipe.name) || entry.custom_title"></p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center space-x-1 flex-shrink-0">
+                                        <div class="flex items-center bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 rounded-lg tabular-nums">
+                                            <button @click.stop="updateEntryServings(entry, (entry.servings || 2) - 1)"
+                                                    aria-label="Decrease servings"
+                                                    class="w-8 h-8 flex items-center justify-center text-ink-500 hover:text-ink-900 dark:hover:text-linen-100 font-bold">−</button>
+                                            <span class="text-xs font-semibold text-ink-900 dark:text-linen-100 px-1" x-text="entry.servings || 2"></span>
+                                            <button @click.stop="updateEntryServings(entry, (entry.servings || 2) + 1)"
+                                                    aria-label="Increase servings"
+                                                    class="w-8 h-8 flex items-center justify-center text-ink-500 hover:text-ink-900 dark:hover:text-linen-100 font-bold">+</button>
+                                        </div>
+                                        <button @click="deleteMealEntry(entry.id, $event)"
+                                                aria-label="Remove meal"
+                                                class="w-8 h-8 rounded-lg flex items-center justify-center text-ink-400 hover:text-rose-500 transition">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <!-- Single Clean Empty State Trigger (44px touch target) -->
+                            <template x-if="getEntriesForDaySlot(day.iso, 'dinner').length === 0 && getEntriesForDaySlot(day.iso, 'lunch').length === 0">
+                                <button @click="openAddMealModal(day.iso, 'dinner')"
+                                        class="w-full min-h-[48px] border border-dashed border-linen-300 dark:border-espresso-700 rounded-xl px-3 py-2.5 text-center text-xs font-medium text-ink-500 dark:text-ink-400 hover:border-brand-400 hover:text-brand-600 dark:hover:text-brand-400 transition">
+                                    Tap to plan a meal
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </section>
+
+
+        <!-- ================= TAB 3: GROCERY LIST ================= -->
+        <section x-show="currentTab === 'groceries'" x-transition class="space-y-5">
+            <!-- Header, Progress Bar & Primary Actions -->
+            <div class="space-y-3">
+                <div class="flex items-start justify-between gap-3 flex-wrap">
+                    <div>
+                        <h2 class="font-serif font-semibold text-2xl text-ink-900 dark:text-linen-50">Shopping list</h2>
+                        <p class="text-xs sm:text-sm text-ink-500 dark:text-ink-400 tabular-nums mt-0.5">
+                            <span x-text="checkedCount"></span> of <span x-text="groceryItems.length"></span> in basket
+                        </p>
+                    </div>
+
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button @click="rationalizeGroceries()"
+                                :disabled="isAiOptimizingGroceries || groceryItems.length === 0"
+                                class="min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 text-ink-700 dark:text-linen-200 hover:border-brand-400 hover:text-brand-600 dark:hover:text-brand-400 text-xs sm:text-sm font-semibold inline-flex items-center space-x-1.5 transition disabled:opacity-35 shadow-2xs">
+                            <svg class="w-4 h-4" :class="isAiOptimizingGroceries ? 'animate-spin' : ''" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+                            <span x-text="isAiOptimizingGroceries ? 'Merging...' : 'Merge & clean'"></span>
+                        </button>
+
+                        <button x-show="shopperUrl"
+                                @click="sendToWaitrose()"
+                                :disabled="isSendingToShopper || activeGroceries.filter(i => !i.checked).length === 0"
+                                class="min-h-[44px] px-4 rounded-xl bg-sage-500 hover:bg-sage-600 text-white text-xs sm:text-sm font-semibold inline-flex items-center space-x-1.5 transition disabled:opacity-35 shadow-xs"
+                                title="Send unchecked items to Waitrose shopper">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4ZM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
+                            <span x-text="isSendingToShopper ? 'Sending...' : 'Send to Waitrose'"></span>
+                        </button>
+
+                        <button x-show="shopperJob"
+                                @click="openShopperModal()"
+                                class="min-h-[44px] px-3.5 rounded-xl bg-brand-50 dark:bg-brand-900/30 border border-brand-200 dark:border-brand-700 text-brand-700 dark:text-brand-300 text-xs sm:text-sm font-semibold transition">
+                            <span x-text="shopperJob && shopperJob.counts.needs_review > 0 ? `Review shop (${shopperJob.counts.needs_review})` : 'View shop'"></span>
+                        </button>
+
+                        <!-- Overflow Menu for Copy / Clear Checked / Clear All -->
+                        <div class="relative" @click.outside="groceryMenuOpen = false">
+                            <button @click="groceryMenuOpen = !groceryMenuOpen"
+                                    aria-label="More shopping list actions"
+                                    class="w-11 h-11 rounded-xl bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 text-ink-600 dark:text-linen-200 hover:border-linen-300 flex items-center justify-center transition shadow-2xs">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+                            </button>
+                            <div x-show="groceryMenuOpen"
+                                 x-transition
+                                 class="absolute right-0 mt-1.5 w-48 rounded-2xl bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-700 shadow-xl py-1.5 z-30 text-sm">
+                                <button @click="copyGroceryList(); groceryMenuOpen = false"
+                                        :disabled="groceryItems.length === 0"
+                                        class="w-full text-left px-4 py-2.5 text-ink-700 dark:text-linen-200 hover:bg-linen-50 dark:hover:bg-espresso-800 disabled:opacity-40 transition">
+                                    Copy as text
+                                </button>
+                                <button @click="clearCheckedGroceries(); groceryMenuOpen = false"
+                                        :disabled="checkedCount === 0"
+                                        class="w-full text-left px-4 py-2.5 text-ink-700 dark:text-linen-200 hover:bg-linen-50 dark:hover:bg-espresso-800 disabled:opacity-40 transition">
+                                    Clear checked
+                                </button>
+                                <div class="my-1 border-t border-linen-100 dark:border-espresso-800"></div>
+                                <button @click="clearAllGroceries(); groceryMenuOpen = false"
+                                        :disabled="groceryItems.length === 0"
+                                        class="w-full text-left px-4 py-2.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-40 transition">
+                                    Clear entire list
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Basket Progress Bar -->
+                <div x-show="groceryItems.length > 0" class="w-full h-1.5 rounded-full bg-linen-200 dark:bg-espresso-800 overflow-hidden">
+                    <div class="h-full bg-sage-500 rounded-full transition-all duration-300"
+                         :style="'width:' + Math.round((checkedCount / Math.max(1, groceryItems.length)) * 100) + '%'"></div>
+                </div>
+            </div>
+
+            <!-- AI Optimization Background Banner -->
+            <div x-show="isAiOptimizingGroceries"
+                 x-transition
+                 class="p-3 rounded-2xl bg-brand-50 dark:bg-brand-900/25 border border-brand-200 dark:border-brand-700/60 text-brand-700 dark:text-brand-300 text-xs sm:text-sm font-medium flex items-center justify-between gap-2">
+                <span>Merging duplicate ingredients and organising aisles...</span>
+                <span class="text-xs opacity-75 whitespace-nowrap">Auto-updating</span>
+            </div>
+
+            <!-- Quick Add Item Form (min-w-0 prevents right-edge clipping on 390px mobile!) -->
+            <form @submit.prevent="addCustomGrocery()" class="flex items-center gap-2 w-full">
+                <input type="text"
+                       x-model="newGroceryName"
+                       placeholder="Add item (e.g. 2 avocados, oat milk)..."
+                       class="min-w-0 flex-1 min-h-[44px] bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 rounded-xl px-3.5 py-2.5 text-sm text-ink-900 dark:text-linen-100 placeholder-ink-400 focus:outline-none focus:border-brand-500 shadow-2xs transition">
+                <select x-model="newGroceryAisle"
+                        aria-label="Aisle"
+                        class="min-h-[44px] max-w-[110px] sm:max-w-none bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 rounded-xl px-2.5 py-2.5 text-xs sm:text-sm text-ink-700 dark:text-linen-200 focus:outline-none focus:border-brand-500 shadow-2xs flex-shrink-0 transition">
+                    <option value="Produce">Produce</option>
+                    <option value="Meat & Seafood">Meat</option>
+                    <option value="Dairy & Eggs">Dairy</option>
+                    <option value="Bakery">Bakery</option>
+                    <option value="Canned & Pantry">Pantry</option>
+                    <option value="Frozen">Frozen</option>
+                    <option value="Other">Other</option>
+                </select>
+                <button type="submit"
+                        aria-label="Add item"
+                        class="w-11 h-11 flex-shrink-0 rounded-xl bg-brand-500 hover:bg-brand-600 text-white flex items-center justify-center shadow-xs transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+                </button>
+            </form>
+
+            <!-- Aisle Grouped Checklist (1-col mobile, 2-col desktop) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+                <template x-for="(items, aisle) in groupedAisles" :key="aisle">
+                    <div class="bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 rounded-2xl p-4 space-y-2 shadow-card">
+                        <div class="flex items-center justify-between pb-1 border-b border-linen-100 dark:border-espresso-800">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400" x-text="aisle"></h3>
+                            <span class="text-xs text-ink-400 tabular-nums" x-text="items.filter(i => !i.checked).length + ' left'"></span>
+                        </div>
+
+                        <div class="divide-y divide-linen-100/70 dark:divide-espresso-800/70">
+                            <template x-for="item in items" :key="item.id">
+                                <div @click="toggleGroceryItem(item)"
+                                     class="flex items-center justify-between py-2.5 px-1.5 min-h-[48px] rounded-xl cursor-pointer hover:bg-linen-50 dark:hover:bg-espresso-800/50 transition gap-2"
+                                     :class="item.checked ? 'opacity-40 line-through' : ''">
+                                    <div class="flex items-center space-x-3 min-w-0">
+                                        <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition"
+                                              :class="item.checked ? 'bg-sage-500 border-sage-500 text-white' : 'border-linen-300 dark:border-espresso-700'">
+                                            <svg x-show="item.checked" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                        </span>
+                                        <span class="text-sm font-medium text-ink-900 dark:text-linen-100 tabular-nums" x-text="item.name.match(/^\d/) ? item.name : ((item.quantity ? item.quantity + ' ' + (item.unit ? item.unit + ' ' : '') : '') + item.name)"></span>
+                                    </div>
+                                    <button @click.stop="deleteGrocery(item, $event)"
+                                            aria-label="Remove item"
+                                            class="w-10 h-10 -mr-1 rounded-xl flex items-center justify-center text-ink-400 hover:text-rose-500 flex-shrink-0 transition">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></svg>
+                                    </button>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Collapsible Pantry Staples Drawer -->
+            <div x-show="pantryStaples.length > 0" class="bg-linen-100/70 dark:bg-espresso-900/60 border border-linen-200 dark:border-espresso-800 rounded-2xl p-4 space-y-2">
+                <button @click="showPantryStaples = !showPantryStaples" class="w-full min-h-[36px] flex items-center justify-between text-sm font-semibold text-ink-700 dark:text-linen-200">
+                    <span>Check you have (<span x-text="pantryStaples.length"></span> pantry staples)</span>
+                    <svg class="w-4 h-4 text-ink-400 transition-transform" :class="showPantryStaples ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div x-show="showPantryStaples" x-transition class="divide-y divide-linen-200/60 dark:divide-espresso-800 pt-1">
+                    <template x-for="item in pantryStaples" :key="item.id">
+                        <div @click="toggleGroceryItem(item)"
+                             class="flex items-center justify-between py-2.5 px-1 min-h-[44px] cursor-pointer"
+                             :class="item.checked ? 'opacity-40 line-through' : ''">
+                            <div class="flex items-center space-x-3">
+                                <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0"
+                                      :class="item.checked ? 'bg-sage-500 border-sage-500 text-white' : 'border-linen-300 dark:border-espresso-700'">
+                                    <svg x-show="item.checked" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                </span>
+                                <span class="text-sm text-ink-700 dark:text-linen-200" x-text="item.name"></span>
+                            </div>
+                            <button @click.stop="deleteGrocery(item, $event)" aria-label="Remove item" class="w-10 h-10 rounded-xl flex items-center justify-center text-ink-400 hover:text-rose-500">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Empty Grocery List -->
+            <div x-show="groceryItems.length === 0" class="text-center py-16 text-ink-500 dark:text-ink-400 space-y-2">
+                <svg class="w-10 h-10 mx-auto text-linen-400 dark:text-espresso-700" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m5 11 4-7M19 11l-4-7M2 11h20M3.5 11l1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4"/></svg>
+                <p class="font-serif text-base text-ink-700 dark:text-linen-200">Your shopping list is empty.</p>
+                <p class="text-xs">Add items above or build a list from your weekly plan.</p>
+            </div>
+        </section>
+
+
+        <!-- ================= TAB 4: KITCHEN CHEF CHAT ================= -->
+        <section x-show="currentTab === 'chat'" x-transition class="flex-1 min-h-0 flex flex-col max-w-3xl mx-auto w-full space-y-2.5">
+            <!-- Chat Header Row -->
+            <div class="flex items-center justify-between px-1 flex-shrink-0">
+                <h2 class="font-serif font-semibold text-lg text-ink-900 dark:text-linen-50">Ask the chef</h2>
+                <button @click="clearChat()"
+                        class="min-h-[40px] px-3 rounded-xl text-xs font-semibold text-ink-500 dark:text-ink-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-linen-100 dark:hover:bg-espresso-900 transition"
+                        title="Clear conversation history">
+                    Clear chat
+                </button>
+            </div>
+
+            <!-- Chat Scroll Container + Jump to Latest Pill -->
+            <div class="relative flex-1 min-h-0 flex flex-col">
+                <div id="chat-scroll-box" @scroll.passive="onChatScroll($event)" class="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-4 pr-1 pb-2">
+                <template x-for="(msg, index) in chatMessages" :key="index">
+                    <div class="flex flex-col space-y-1.5 group" :class="msg.role === 'user' ? 'items-end' : 'items-start'">
+                        <!-- Normal Message Bubble -->
+                        <template x-if="editingChatIndex !== index">
+                            <div class="max-w-[88%] sm:max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-2xs"
+                                 :class="msg.role === 'user' ? 'bg-brand-500 text-white rounded-br-sm' : 'bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 text-ink-900 dark:text-linen-100 rounded-bl-sm'">
+                                <div class="chat-prose max-w-none text-sm break-words [&_a]:underline [&_a]:font-semibold"
+                                     :class="msg.role === 'user' ? '[&_a]:text-white' : '[&_a]:text-brand-600 dark:[&_a]:text-brand-400'"
+                                     @click="handleChatLinkClick($event)"
+                                     x-html="marked.parse(msg.content)"></div>
+                            </div>
+                        </template>
+
+                        <!-- Inline Edit Box for User Messages -->
+                        <template x-if="editingChatIndex === index">
+                            <div class="w-full max-w-[88%] rounded-2xl p-3 bg-white dark:bg-espresso-900 border-2 border-brand-500 shadow-md space-y-2.5">
+                                <textarea x-model="editingChatText"
+                                          rows="3"
+                                          @keydown.enter.ctrl.prevent="saveEditChat(index)"
+                                          @keydown.escape.prevent="cancelEditChat()"
+                                          class="w-full bg-linen-50 dark:bg-espresso-950 border border-linen-200 dark:border-espresso-800 rounded-xl px-3 py-2 text-sm text-ink-900 dark:text-linen-100 focus:outline-none focus:border-brand-500 resize-y"></textarea>
+                                <div class="flex items-center justify-end space-x-2 text-xs font-semibold">
+                                    <button type="button"
+                                            @click="cancelEditChat()"
+                                            class="min-h-[38px] px-3.5 rounded-xl bg-linen-100 dark:bg-espresso-800 text-ink-700 dark:text-linen-200 transition">
+                                        Cancel
+                                    </button>
+                                    <button type="button"
+                                            @click="saveEditChat(index)"
+                                            :disabled="!editingChatText.trim()"
+                                            class="min-h-[38px] px-3.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white disabled:opacity-40 transition">
+                                        Save &amp; send
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- Edit Button for Past User Messages -->
+                        <template x-if="msg.role === 'user' && editingChatIndex !== index">
+                            <button type="button"
+                                    @click="startEditChat(index)"
+                                    class="min-h-[32px] px-2 text-xs font-medium text-ink-400 hover:text-brand-600 dark:hover:text-brand-400 rounded transition opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+                                    title="Edit message">
+                                Edit
+                            </button>
+                        </template>
+
+                        <!-- Action Suggestion Buttons -->
+                        <template x-if="msg.actions && msg.actions.length > 0">
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <template x-for="(act, aIdx) in msg.actions" :key="aIdx">
+                                    <button @click="executeAction(act, index, aIdx)"
+                                            :disabled="act.applied === true || act.loading === true"
+                                            class="min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center space-x-1.5 transition shadow-2xs"
+                                            :class="act.applied ? 'bg-sage-50 dark:bg-sage-900/30 text-sage-700 dark:text-sage-300 border-sage-200 dark:border-sage-700 cursor-default' : (act.loading ? 'bg-linen-100 dark:bg-espresso-800 text-ink-400 border-linen-200 dark:border-espresso-700' : 'bg-brand-50 hover:bg-brand-100 text-brand-700 border-brand-200 dark:bg-brand-900/30 dark:text-brand-300 dark:border-brand-700/60 cursor-pointer')">
+                                        <span x-text="act.applied ? 'Added · ' + (act.label || 'Done') : (act.loading ? 'Applying...' : (act.label || 'Apply'))"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
+                <div x-show="isChatLoading" class="flex items-center space-x-2.5 text-xs font-medium text-ink-600 dark:text-linen-200 px-3.5 py-2.5 bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 rounded-2xl w-fit shadow-2xs">
+                    <span class="w-2 h-2 rounded-full bg-brand-500 animate-ping"></span>
+                    <span>Thinking...</span>
+                    <button type="button"
+                            @click="stopChat()"
+                            class="ml-1 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 font-semibold transition"
+                            title="Stop response">
+                        Stop
+                    </button>
+                </div>
+                </div>
+
+                <!-- Floating Jump-to-Latest Pill -->
+                <button type="button"
+                        x-show="!chatAtBottom"
+                        x-transition
+                        @click="scrollChatToBottom(true)"
+                        class="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 min-h-[36px] px-3.5 py-1.5 rounded-full bg-ink-900/90 dark:bg-linen-100/95 text-linen-50 dark:text-ink-900 text-xs font-semibold shadow-md inline-flex items-center space-x-1.5 whitespace-nowrap transition">
+                    <span>Jump to latest</span>
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-6-6 6 6 6-6"/></svg>
+                </button>
+            </div>
+
+            <!-- Quick Suggestion Prompts (touch-friendly) -->
+            <div class="py-1 flex items-center space-x-2 overflow-x-auto no-scrollbar flex-shrink-0">
+                <button @click="sendChatMessage('What quick dinners can we make in under 30 minutes from our collection?')"
+                        class="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 text-xs font-medium text-ink-600 dark:text-ink-400 hover:text-brand-600 dark:hover:text-brand-400 whitespace-nowrap transition">
+                    Under 30 mins
+                </button>
+                <button @click="sendChatMessage('Suggest a 4-day dinner plan that shares fresh ingredients so nothing spoils.')"
+                        class="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 text-xs font-medium text-ink-600 dark:text-ink-400 hover:text-brand-600 dark:hover:text-brand-400 whitespace-nowrap transition">
+                    4-day dinner plan
+                </button>
+                <button @click="sendChatMessage('What can I cook tonight using chicken and pantry spices?')"
+                        class="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 text-xs font-medium text-ink-600 dark:text-ink-400 hover:text-brand-600 dark:hover:text-brand-400 whitespace-nowrap transition">
+                    Chicken ideas
+                </button>
+            </div>
+
+            <!-- Chat Input Box (44x44px Send/Stop button) -->
+            <form @submit.prevent="sendChatMessage()" class="relative flex items-center pt-1 flex-shrink-0">
+                <input type="text"
+                       x-model="chatInput"
+                       placeholder="Ask what to cook, request substitutions..."
+                       class="w-full min-h-[52px] bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 rounded-2xl pl-4 pr-14 py-3 text-sm text-ink-900 dark:text-linen-100 placeholder-ink-400 focus:outline-none focus:border-brand-500 shadow-xs transition">
+                <button x-show="!isChatLoading"
+                        type="submit"
+                        :disabled="!chatInput.trim()"
+                        aria-label="Send message"
+                        class="absolute right-1.5 w-11 h-11 rounded-xl bg-brand-500 hover:bg-brand-600 text-white disabled:opacity-30 flex items-center justify-center transition shadow-xs"
+                        title="Send message">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-7-7 7 7-7 7"/></svg>
+                </button>
+                <button x-show="isChatLoading"
+                        type="button"
+                        @click="stopChat()"
+                        aria-label="Stop response"
+                        class="absolute right-1.5 w-11 h-11 rounded-xl bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center transition shadow-xs"
+                        title="Stop response">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                </button>
+            </form>
+        </section>
+    </main>
+
+
+    <!-- ================= RECIPE DETAIL & COOK MODE MODAL ================= -->
+    <div x-show="recipeModalOpen"
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0 translate-y-4"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         class="fixed inset-0 z-50 bg-linen-50 dark:bg-espresso-950 overflow-y-auto flex flex-col pb-safe transition-colors duration-150">
+
+        <template x-if="selectedRecipe">
+            <div class="max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 flex-1 flex flex-col">
+                <!-- Sticky Top Action Bar (44px touch targets) -->
+                <div class="sticky top-0 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 pt-safe-bar pb-3 bg-linen-50 dark:bg-espresso-950 z-20 border-b border-linen-200 dark:border-espresso-800 flex items-center justify-between gap-2">
+                    <button @click="closeRecipe()"
+                            class="min-h-[44px] px-2.5 sm:px-3.5 rounded-xl bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 text-ink-700 dark:text-linen-200 text-xs sm:text-sm font-semibold inline-flex items-center space-x-1.5 whitespace-nowrap flex-shrink-0 hover:border-linen-300 dark:hover:border-espresso-700 shadow-2xs transition">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"/></svg>
+                        <span>Back</span>
+                    </button>
+
+                    <div class="flex items-center space-x-1.5 sm:space-x-2">
+                        <!-- Plan Button -->
+                        <button x-show="!cookMode"
+                                @click="openScheduleFromRecipe(selectedRecipe)"
+                                title="Schedule in meal planner"
+                                class="min-h-[44px] px-2.5 sm:px-3.5 rounded-xl bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 text-ink-700 dark:text-linen-200 text-xs sm:text-sm font-semibold hover:border-brand-500/50 hover:text-brand-600 dark:hover:text-brand-400 inline-flex items-center space-x-1.5 whitespace-nowrap flex-shrink-0 transition shadow-2xs">
+                            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M16 2v4M8 2v4M3 10h18"/></svg>
+                            <span>Plan</span>
+                        </button>
+
+                        <!-- Cook Mode Toggle -->
+                        <button @click="toggleCookMode()"
+                                class="min-h-[44px] px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center space-x-1.5 whitespace-nowrap flex-shrink-0 transition shadow-2xs"
+                                :class="cookMode ? 'bg-brand-500 text-white' : 'bg-brand-50 dark:bg-brand-900/30 border border-brand-200 dark:border-brand-700/60 text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-brand-900/50'">
+                            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                            <span class="hidden sm:inline" x-text="cookMode ? 'Exit cook mode' : 'Cook mode'"></span>
+                            <span class="sm:hidden" x-text="cookMode ? 'Exit' : 'Cook'"></span>
+                        </button>
+
+                        <!-- Share Recipe Link Button -->
+                        <button x-show="!cookMode"
+                                @click="shareRecipe(selectedRecipe)"
+                                title="Share recipe link"
+                                aria-label="Share recipe link"
+                                class="w-11 h-11 rounded-xl bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 text-ink-700 dark:text-linen-200 hover:border-brand-500/50 hover:text-brand-600 dark:hover:text-brand-400 shadow-2xs flex items-center justify-center flex-shrink-0 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline stroke-linecap="round" stroke-linejoin="round" points="16 6 12 2 8 6"/><line stroke-linecap="round" stroke-linejoin="round" x1="12" y1="2" x2="12" y2="15"/></svg>
+                        </button>
+
+                        <!-- Favourite Toggle -->
+                        <button x-show="!cookMode"
+                                @click="toggleRecipeFav(selectedRecipe, $event)"
+                                aria-label="Toggle favourite"
+                                class="w-11 h-11 rounded-xl bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 text-ink-700 dark:text-linen-200 shadow-2xs flex items-center justify-center flex-shrink-0 transition">
+                            <svg class="w-5 h-5" :class="selectedRecipe.favorite ? 'text-brand-500 fill-brand-500' : ''" :fill="selectedRecipe.favorite ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Floating Active Timers Bar (visible across all steps) -->
+                <div x-show="activeTimersList.length > 0" class="sticky top-[68px] z-20 pt-2 flex flex-wrap gap-2">
+                    <template x-for="t in activeTimersList" :key="t.id">
+                        <button @click="startStepTimer(t.id, t.label, t.totalSeconds)"
+                                class="min-h-[38px] px-3.5 py-1.5 rounded-full bg-brand-500 text-white text-xs font-semibold tabular-nums inline-flex items-center space-x-2 shadow-md">
+                            <svg class="w-3.5 h-3.5 animate-pulse" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 6v6l4 2"/></svg>
+                            <span x-text="t.label + ' · ' + formatTimerSeconds(t.secondsLeft)"></span>
+                            <span class="opacity-75">✕</span>
+                        </button>
+                    </template>
+                </div>
+
+                <!-- ============ NORMAL RECIPE VIEW (Above-the-fold recipe first!) ============ -->
+                <div x-show="!cookMode" class="pt-5 space-y-6">
+                    <!-- Editorial Header: Photo + Title/Meta side-by-side on desktop -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
+                        <!-- Hero Image -->
+                        <div class="lg:col-span-6">
+                            <div x-show="selectedRecipe.image_filename" class="w-full aspect-[16/10] sm:aspect-[16/9] rounded-2xl overflow-hidden bg-linen-100 dark:bg-espresso-900 shadow-card relative">
+                                <img :src="'/images/' + selectedRecipe.image_filename" :alt="selectedRecipe.name" class="w-full h-full object-cover">
+                                <button x-show="aiCapabilities.image_gen && selectedRecipe && (selectedRecipe.is_ai_image == 1 || selectedRecipe.is_ai_image === true)"
+                                        @click="regenerateHeroPhoto(selectedRecipe.id)"
+                                        :disabled="isGeneratingHero"
+                                        title="Generate a new food photograph"
+                                        class="absolute bottom-3 right-3 min-h-[38px] px-3 py-1.5 rounded-xl bg-espresso-950/80 backdrop-blur border border-white/15 text-xs font-semibold text-white hover:bg-espresso-950 transition inline-flex items-center space-x-1.5 shadow-lg disabled:opacity-50">
+                                    <svg x-show="!isGeneratingHero" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path stroke-linecap="round" stroke-linejoin="round" d="M16 16h5v5"/></svg>
+                                    <span x-text="isGeneratingHero ? 'Generating...' : 'New photo'"></span>
+                                </button>
+                            </div>
+
+                            <div x-show="!selectedRecipe.image_filename" class="w-full h-44 rounded-2xl border-2 border-dashed border-linen-300 dark:border-espresso-700 bg-linen-100/60 dark:bg-espresso-900/40 flex flex-col items-center justify-center space-y-2.5 p-4 text-center">
+                                <p class="text-sm font-semibold text-ink-700 dark:text-linen-200">No photo for this recipe yet</p>
+                                <button type="button"
+                                        x-show="aiCapabilities.image_gen"
+                                        @click="regenerateHeroPhoto(selectedRecipe.id)"
+                                        :disabled="isGeneratingHero"
+                                        class="min-h-[44px] px-4 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold inline-flex items-center space-x-1.5 transition shadow-xs disabled:opacity-50">
+                                    <span x-text="isGeneratingHero ? 'Creating photo...' : 'Generate photo'"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Title, Description & Compact Metadata Strip -->
+                        <div class="lg:col-span-6 space-y-3">
+                            <div class="flex items-center space-x-2 text-xs font-semibold text-brand-600 dark:text-brand-400">
+                                <span x-text="selectedRecipe.recipe_category || 'Main'"></span>
+                                <template x-if="selectedRecipe.recipe_cuisine">
+                                    <span class="text-ink-400 font-normal">· <span x-text="selectedRecipe.recipe_cuisine"></span></span>
+                                </template>
+                            </div>
+                            <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-ink-900 dark:text-linen-50 leading-tight" x-text="selectedRecipe.name"></h2>
+                            <p class="text-sm sm:text-base text-ink-600 dark:text-ink-400 leading-relaxed" x-text="selectedRecipe.description"></p>
+
+                            <!-- Clean Metadata Strip -->
+                            <div class="flex flex-wrap gap-2 pt-2 text-xs font-medium text-ink-700 dark:text-linen-200 tabular-nums">
+                                <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800">
+                                    <span class="text-ink-500 dark:text-ink-400">Total</span>
+                                    <strong x-text="selectedRecipe.total_time_minutes ? selectedRecipe.total_time_minutes + ' min' : 'Quick'"></strong>
+                                </div>
+                                <template x-if="selectedRecipe.prep_time_minutes">
+                                    <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800">
+                                        <span class="text-ink-500 dark:text-ink-400">Prep</span>
+                                        <strong x-text="selectedRecipe.prep_time_minutes + ' min'"></strong>
+                                    </div>
+                                </template>
+                                <template x-if="selectedRecipe.cook_time_minutes">
+                                    <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800">
+                                        <span class="text-ink-500 dark:text-ink-400">Cook</span>
+                                        <strong x-text="selectedRecipe.cook_time_minutes + ' min'"></strong>
+                                    </div>
+                                </template>
+                                <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800">
+                                    <span class="text-ink-500 dark:text-ink-400">Serves</span>
+                                    <strong x-text="recipeServings"></strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Desktop 2-Column Split: Sticky Ingredients Left, Instructions Right -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        <!-- Ingredients Card -->
+                        <div class="lg:col-span-5 lg:sticky lg:top-20 bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-card">
+                            <div class="flex items-center justify-between border-b border-linen-100 dark:border-espresso-800 pb-3">
+                                <div>
+                                    <h3 class="font-serif font-semibold text-lg text-ink-900 dark:text-linen-50">Ingredients</h3>
+                                    <template x-if="recipeServings !== recipeBaseYield">
+                                        <span class="text-xs font-medium text-brand-600 dark:text-brand-400"
+                                              x-text="'Scaled from ' + recipeBaseYield"></span>
+                                    </template>
+                                </div>
+
+                                <!-- Touch-Friendly Serving Scaler -->
+                                <div class="flex items-center space-x-1 bg-linen-100 dark:bg-espresso-950 p-1 rounded-xl border border-linen-200 dark:border-espresso-800 tabular-nums">
+                                    <button @click="setRecipeServings(recipeServings - 1)"
+                                            type="button"
+                                            aria-label="Decrease servings"
+                                            class="w-9 h-9 rounded-lg bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 text-ink-700 dark:text-linen-200 flex items-center justify-center font-bold text-base transition">−</button>
+                                    <input type="number"
+                                           min="1"
+                                           max="100"
+                                           x-model.number="recipeServings"
+                                           @input="updateScaleFromServings()"
+                                           aria-label="Servings"
+                                           class="w-10 bg-transparent text-center text-sm font-bold text-ink-900 dark:text-linen-50 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                                    <button @click="setRecipeServings(recipeServings + 1)"
+                                            type="button"
+                                            aria-label="Increase servings"
+                                            class="w-9 h-9 rounded-lg bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 text-ink-700 dark:text-linen-200 flex items-center justify-center font-bold text-base transition">+</button>
+                                </div>
+                            </div>
+
+                            <div class="divide-y divide-linen-100/80 dark:divide-espresso-800/70">
+                                <template x-for="(ing, idx) in selectedRecipe.ingredients" :key="idx">
+                                    <div @click="preppedIngredients[idx] = !preppedIngredients[idx]"
+                                         class="flex items-start space-x-3 py-2.5 px-1.5 min-h-[44px] rounded-xl cursor-pointer hover:bg-linen-50 dark:hover:bg-espresso-800/50 transition"
+                                         :class="preppedIngredients[idx] ? 'opacity-40 line-through' : ''">
+                                        <span class="w-5 h-5 mt-0.5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition"
+                                              :class="preppedIngredients[idx] ? 'bg-sage-500 border-sage-500 text-white' : 'border-linen-300 dark:border-espresso-700'">
+                                            <svg x-show="preppedIngredients[idx]" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                        </span>
+                                        <span class="text-sm font-medium text-ink-900 dark:text-linen-100 tabular-nums leading-snug" x-text="scaleIngredient(ing)"></span>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- Instructions Column -->
+                        <div class="lg:col-span-7 bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-card">
+                            <h3 class="font-serif font-semibold text-lg text-ink-900 dark:text-linen-50 border-b border-linen-100 dark:border-espresso-800 pb-3">Method</h3>
+
+                            <div class="space-y-3.5">
+                                <template x-for="(step, idx) in selectedRecipe.instructions" :key="idx">
+                                    <div class="p-4 rounded-2xl border border-linen-200/80 dark:border-espresso-800 bg-linen-50/70 dark:bg-espresso-950/60 space-y-2.5 transition"
+                                         :class="completedSteps[idx] ? 'opacity-45' : ''">
+                                        <div class="flex items-center justify-between">
+                                            <div class="flex items-center space-x-2.5">
+                                                <span class="w-7 h-7 rounded-full bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 text-xs font-bold tabular-nums flex items-center justify-center" x-text="idx + 1"></span>
+                                                <span class="text-xs font-semibold uppercase tracking-wider text-ink-500 dark:text-ink-400" x-text="'Step ' + (idx + 1)"></span>
+                                            </div>
+                                            <button @click="completedSteps[idx] = !completedSteps[idx]"
+                                                    class="min-h-[36px] px-2.5 rounded-lg text-xs font-semibold transition"
+                                                    :class="completedSteps[idx] ? 'text-sage-600 dark:text-sage-400' : 'text-ink-500 hover:text-brand-600 dark:hover:text-brand-400'">
+                                                <span x-text="completedSteps[idx] ? 'Undo' : 'Mark done'"></span>
+                                            </button>
+                                        </div>
+
+                                        <p class="text-sm sm:text-[15px] text-ink-900 dark:text-linen-100 leading-relaxed" x-text="step"></p>
+
+                                        <!-- Auto-Detected Interactive Timers -->
+                                        <template x-if="extractTimersFromText(step).length > 0">
+                                            <div class="flex flex-wrap gap-2 pt-1">
+                                                <template x-for="t in extractTimersFromText(step)" :key="t.label">
+                                                    <button @click="startStepTimer('timer_' + idx + '_' + t.label, t.label, t.seconds)"
+                                                            class="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold tabular-nums inline-flex items-center space-x-1.5 transition"
+                                                            :class="activeTimers['timer_' + idx + '_' + t.label] ? 'bg-brand-500 text-white' : 'bg-white dark:bg-espresso-900 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-700/60 hover:bg-brand-50 dark:hover:bg-espresso-800'">
+                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 6v6l4 2"/></svg>
+                                                        <span x-text="activeTimers['timer_' + idx + '_' + t.label] ? formatTimerSeconds(activeTimers['timer_' + idx + '_' + t.label].secondsLeft) : t.label"></span>
+                                                    </button>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Collapsible Tags Manager & Footer (tucked cleanly below the recipe) -->
+                    <div class="bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 rounded-2xl p-4 space-y-3 shadow-2xs">
+                        <button type="button"
+                                @click="showTagManager = !showTagManager"
+                                class="w-full min-h-[36px] flex items-center justify-between text-sm font-semibold text-ink-700 dark:text-linen-200">
+                            <span>Manage tags (<span x-text="(selectedRecipe.keywords || []).length"></span>)</span>
+                            <svg class="w-4 h-4 text-ink-400 transition-transform" :class="showTagManager ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+                        </button>
+
+                        <div x-show="showTagManager" x-transition class="space-y-3 pt-2 border-t border-linen-100 dark:border-espresso-800">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs text-ink-500 dark:text-ink-400">Current tags</span>
+                                <button @click="autoTagCurrentRecipe()"
+                                        class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">
+                                    Auto-detect tags
+                                </button>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <template x-for="t in (selectedRecipe.keywords || [])" :key="t">
+                                    <span class="inline-flex items-center gap-1.5 pl-3 pr-2 py-1 rounded-full text-xs font-medium bg-linen-100 dark:bg-espresso-800 text-ink-700 dark:text-linen-200 border border-linen-200 dark:border-espresso-700">
+                                        <span x-text="t"></span>
+                                        <button @click.stop="removeTagFromCurrentRecipe(t)"
+                                                class="w-5 h-5 rounded-full inline-flex items-center justify-center text-ink-400 hover:text-rose-500 transition"
+                                                aria-label="Remove tag">✕</button>
+                                    </span>
+                                </template>
+                            </div>
+
+                            <div class="flex items-center space-x-2">
+                                <div class="relative flex-1" @click.outside="tagAutocompleteOpen = false">
+                                    <input type="text"
+                                           x-model="newTagInput"
+                                           @input="tagAutocompleteOpen = true; tagAutocompleteIndex = -1"
+                                           @focus="if (filteredTagSuggestions.length > 0) tagAutocompleteOpen = true"
+                                           @keydown="handleTagInputKeydown($event)"
+                                           placeholder="Add tag (e.g. #weekday, #quick)..."
+                                           class="w-full min-h-[42px] bg-linen-50 dark:bg-espresso-950 border border-linen-200 dark:border-espresso-800 rounded-xl px-3 text-sm text-ink-900 dark:text-linen-100 placeholder-ink-400 focus:outline-none focus:border-brand-500 transition">
+
+                                    <div x-show="tagAutocompleteOpen && filteredTagSuggestions.length > 0"
+                                         class="absolute left-0 right-0 z-50 mt-1 max-h-56 overflow-y-auto rounded-xl border border-linen-200 dark:border-espresso-700 bg-white dark:bg-espresso-800 shadow-xl py-1 text-xs">
+                                        <template x-for="(s, idx) in filteredTagSuggestions" :key="s.tag">
+                                            <button type="button"
+                                                    @click="selectTagSuggestion(s.tag)"
+                                                    @mouseenter="tagAutocompleteIndex = idx"
+                                                    :class="tagAutocompleteIndex === idx ? 'bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 font-semibold' : 'text-ink-700 dark:text-linen-200'"
+                                                    class="w-full text-left px-3 py-2.5 flex items-center justify-between transition">
+                                                <span x-text="s.tag"></span>
+                                                <span class="text-ink-400" x-text="s.count ? s.count + ' recipes' : ''"></span>
+                                            </button>
+                                        </template>
+                                    </div>
+                                </div>
+                                <button @click="addTagToCurrentRecipe()"
+                                        :disabled="!newTagInput.trim()"
+                                        class="min-h-[42px] px-4 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold disabled:opacity-40 transition">
+                                    Add
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer Source & Delete -->
+                    <div class="flex items-center justify-between text-xs text-ink-500 pt-2">
+                        <template x-if="selectedRecipe.source_url">
+                            <a :href="selectedRecipe.source_url" target="_blank" rel="noopener" class="min-h-[44px] inline-flex items-center text-brand-600 dark:text-brand-400 font-medium hover:underline">Original recipe source ↗</a>
+                        </template>
+                        <button @click="deleteCurrentRecipe()" class="min-h-[44px] px-2 text-rose-600 dark:text-rose-400 font-medium hover:underline ml-auto">Delete recipe</button>
+                    </div>
+                </div>
+
+                <!-- ============ KITCHEN COOK MODE (Focused Step-by-Step) ============ -->
+                <div x-show="cookMode" class="flex-1 flex flex-col justify-between pt-5 space-y-6">
+                    <div class="space-y-5 max-w-2xl w-full mx-auto">
+                        <!-- Step Progress Header -->
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between text-sm font-semibold text-ink-600 dark:text-ink-400">
+                                <span class="font-serif text-ink-900 dark:text-linen-50 truncate pr-4" x-text="selectedRecipe.name"></span>
+                                <span class="tabular-nums flex-shrink-0 text-brand-600 dark:text-brand-400"
+                                      x-text="'Step ' + (cookStepIndex + 1) + ' of ' + (selectedRecipe.instructions || []).length"></span>
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-linen-200 dark:bg-espresso-800 overflow-hidden">
+                                <div class="h-full bg-brand-500 rounded-full transition-all duration-300"
+                                     :style="'width:' + (((cookStepIndex + 1) / Math.max(1, (selectedRecipe.instructions || []).length)) * 100) + '%'"></div>
+                            </div>
+                        </div>
+
+                        <!-- Large Readable Step Card -->
+                        <div class="bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 rounded-3xl p-6 sm:p-8 shadow-card space-y-5 min-h-[260px] flex flex-col justify-center">
+                            <span class="w-10 h-10 rounded-full bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 text-base font-bold tabular-nums flex items-center justify-center" x-text="cookStepIndex + 1"></span>
+                            <p class="text-lg sm:text-2xl text-ink-900 dark:text-linen-50 leading-relaxed font-normal"
+                               x-text="(selectedRecipe.instructions || [])[cookStepIndex] || ''"></p>
+
+                            <!-- Timers detected in current step -->
+                            <template x-if="extractTimersFromText((selectedRecipe.instructions || [])[cookStepIndex] || '').length > 0">
+                                <div class="flex flex-wrap gap-2.5 pt-2">
+                                    <template x-for="t in extractTimersFromText((selectedRecipe.instructions || [])[cookStepIndex] || '')" :key="t.label">
+                                        <button @click="startStepTimer('timer_' + cookStepIndex + '_' + t.label, t.label, t.seconds)"
+                                                class="min-h-[44px] px-4 py-2 rounded-2xl text-sm font-semibold tabular-nums inline-flex items-center space-x-2 transition"
+                                                :class="activeTimers['timer_' + cookStepIndex + '_' + t.label] ? 'bg-brand-500 text-white' : 'bg-brand-50 dark:bg-espresso-800 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-700/60'">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 6v6l4 2"/></svg>
+                                            <span x-text="activeTimers['timer_' + cookStepIndex + '_' + t.label] ? formatTimerSeconds(activeTimers['timer_' + cookStepIndex + '_' + t.label].secondsLeft) : 'Start ' + t.label + ' timer'"></span>
+                                        </button>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Cook Mode Bottom Thumb Controls -->
+                    <div class="sticky bottom-0 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 pt-3 pb-safe bg-linen-50/95 dark:bg-espresso-950/95 backdrop-blur-md border-t border-linen-200 dark:border-espresso-800">
+                        <div class="max-w-2xl mx-auto flex items-center gap-2.5">
+                            <button @click="prevCookStep()"
+                                    :disabled="cookStepIndex === 0"
+                                    class="min-h-[48px] px-4 rounded-2xl bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 text-ink-700 dark:text-linen-200 font-semibold text-sm disabled:opacity-35 transition">
+                                Previous
+                            </button>
+                            <button @click="cookIngredientsOpen = true"
+                                    class="min-h-[48px] px-4 rounded-2xl bg-linen-100 dark:bg-espresso-800 text-ink-900 dark:text-linen-100 font-semibold text-sm inline-flex items-center space-x-1.5 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>
+                                <span>Ingredients</span>
+                            </button>
+                            <button @click="nextCookStep()"
+                                    class="flex-1 min-h-[48px] px-5 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm shadow-xs transition">
+                                <span x-text="cookStepIndex < (selectedRecipe.instructions || []).length - 1 ? 'Next step' : 'Finish cooking'"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Slide-Up Ingredients Drawer inside Cook Mode -->
+                    <div x-show="cookIngredientsOpen"
+                         @click.self="cookIngredientsOpen = false"
+                         class="fixed inset-0 z-[55] bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+                        <div class="bg-white dark:bg-espresso-900 border-t sm:border border-linen-200 dark:border-espresso-800 rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[75vh] flex flex-col shadow-sheet pb-safe">
+                            <div class="w-10 h-1 rounded-full bg-linen-300 dark:bg-espresso-700 mx-auto mt-3 sm:hidden"></div>
+                            <div class="px-5 py-3.5 border-b border-linen-200 dark:border-espresso-800 flex items-center justify-between">
+                                <h3 class="font-serif font-semibold text-lg text-ink-900 dark:text-linen-50">Ingredients (serves <span x-text="recipeServings"></span>)</h3>
+                                <button @click="cookIngredientsOpen = false" class="w-10 h-10 rounded-xl flex items-center justify-center text-ink-500">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></svg>
+                                </button>
+                            </div>
+                            <div class="p-4 overflow-y-auto divide-y divide-linen-100 dark:divide-espresso-800">
+                                <template x-for="(ing, idx) in selectedRecipe.ingredients" :key="idx">
+                                    <div @click="preppedIngredients[idx] = !preppedIngredients[idx]"
+                                         class="flex items-start space-x-3 py-3 min-h-[44px] cursor-pointer"
+                                         :class="preppedIngredients[idx] ? 'opacity-40 line-through' : ''">
+                                        <span class="w-5 h-5 mt-0.5 rounded-full border-2 flex items-center justify-center flex-shrink-0"
+                                              :class="preppedIngredients[idx] ? 'bg-sage-500 border-sage-500 text-white' : 'border-linen-300 dark:border-espresso-700'">
+                                            <svg x-show="preppedIngredients[idx]" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                        </span>
+                                        <span class="text-base text-ink-900 dark:text-linen-100 tabular-nums" x-text="scaleIngredient(ing)"></span>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+
+
+    <!-- ================= ADD MEAL TO PLAN BOTTOM SHEET ================= -->
+    <div x-show="planModalOpen"
+         @click.self="planModalOpen = false"
+         class="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+        <div class="bg-white dark:bg-espresso-900 border-t sm:border border-linen-200 dark:border-espresso-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 space-y-4 shadow-sheet pb-safe max-h-[88vh] flex flex-col">
+            <div class="w-10 h-1 rounded-full bg-linen-300 dark:bg-espresso-700 mx-auto -mt-2 sm:hidden"></div>
+            <div class="flex items-center justify-between border-b border-linen-100 dark:border-espresso-800 pb-3">
+                <div>
+                    <h3 class="font-serif font-semibold text-lg text-ink-900 dark:text-linen-50">Schedule meal</h3>
+                    <p class="text-xs text-ink-500 dark:text-ink-400" x-text="planTargetDate"></p>
+                </div>
+                <button @click="planModalOpen = false" aria-label="Close" class="w-10 h-10 rounded-xl flex items-center justify-center text-ink-400 hover:text-ink-900 dark:hover:text-linen-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Slot Selector: Lunch vs Dinner -->
+            <div class="flex rounded-xl bg-linen-100 dark:bg-espresso-950 p-1 border border-linen-200 dark:border-espresso-800 text-sm font-semibold">
+                <button @click="planTargetSlot = 'lunch'"
+                        class="flex-1 min-h-[40px] rounded-lg transition flex items-center justify-center"
+                        :class="planTargetSlot === 'lunch' ? 'bg-white dark:bg-espresso-800 text-brand-600 dark:text-brand-400 shadow-2xs' : 'text-ink-600 dark:text-ink-400'">
+                    Lunch
+                </button>
+                <button @click="planTargetSlot = 'dinner'"
+                        class="flex-1 min-h-[40px] rounded-lg transition flex items-center justify-center"
+                        :class="planTargetSlot === 'dinner' ? 'bg-white dark:bg-espresso-800 text-brand-600 dark:text-brand-400 shadow-2xs' : 'text-ink-600 dark:text-ink-400'">
+                    Dinner
+                </button>
+            </div>
+
+            <!-- Servings Selector -->
+            <div class="flex items-center justify-between bg-linen-50 dark:bg-espresso-950 p-2.5 rounded-xl border border-linen-200 dark:border-espresso-800">
+                <span class="text-xs font-semibold text-ink-700 dark:text-linen-200">Servings</span>
+                <div class="flex items-center space-x-2 tabular-nums">
+                    <div class="flex space-x-1">
+                        <template x-for="n in [1, 2, 4, 6]" :key="n">
+                            <button @click="planServings = n" type="button"
+                                    :class="planServings === n ? 'bg-brand-500 text-white border-brand-500' : 'bg-white dark:bg-espresso-900 text-ink-600 dark:text-ink-400 border-linen-200 dark:border-espresso-800'"
+                                    class="w-9 h-9 text-xs font-semibold rounded-lg border transition" x-text="n"></button>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-3 flex-1 overflow-hidden flex flex-col">
+                <input type="text"
+                       x-model="planSearchQuery"
+                       placeholder="Search your recipe collection..."
+                       class="w-full min-h-[44px] bg-linen-50 dark:bg-espresso-950 border border-linen-200 dark:border-espresso-800 rounded-xl px-3.5 py-2 text-sm text-ink-900 dark:text-linen-100 placeholder-ink-400 focus:outline-none focus:border-brand-500">
+
+                <!-- Recipe Search Results List -->
+                <div class="max-h-56 overflow-y-auto space-y-1.5 pr-1 flex-1">
+                    <template x-for="r in recipes.filter(item => item.name.toLowerCase().includes(planSearchQuery.toLowerCase()))" :key="r.id">
+                        <div @click="scheduleRecipe(r)"
+                             class="min-h-[44px] p-2.5 rounded-xl bg-linen-50 dark:bg-espresso-950 hover:bg-brand-50 dark:hover:bg-brand-900/20 border border-linen-200/80 dark:border-espresso-800 hover:border-brand-400 transition cursor-pointer flex items-center justify-between gap-2">
+                            <span class="font-medium text-sm text-ink-900 dark:text-linen-100 truncate" x-text="r.name"></span>
+                            <span class="text-xs text-ink-500 dark:text-ink-400 flex-shrink-0 tabular-nums" x-text="r.total_time_minutes ? r.total_time_minutes + 'm' : ''"></span>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Custom Meal Title Input -->
+                <div class="pt-2.5 border-t border-linen-100 dark:border-espresso-800 flex space-x-2">
+                    <input type="text"
+                           x-model="planCustomTitle"
+                           placeholder="Or type a custom meal (e.g. Leftovers)..."
+                           class="min-w-0 flex-1 min-h-[44px] bg-linen-50 dark:bg-espresso-950 border border-linen-200 dark:border-espresso-800 rounded-xl px-3 py-2 text-sm text-ink-900 dark:text-linen-100 placeholder-ink-400 focus:outline-none focus:border-brand-500">
+                    <button @click="scheduleRecipe(null)"
+                            :disabled="!planCustomTitle.trim()"
+                            class="min-h-[44px] px-4 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm disabled:opacity-35 transition">
+                        Add
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ================= ADD / IMPORT RECIPE BOTTOM SHEET ================= -->
+    <div x-show="importModalOpen"
+         @click.self="importModalOpen = false; clearSelectedPhoto()"
+         class="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+        <div class="bg-white dark:bg-espresso-900 border-t sm:border border-linen-200 dark:border-espresso-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 space-y-4 shadow-sheet pb-safe">
+            <div class="w-10 h-1 rounded-full bg-linen-300 dark:bg-espresso-700 mx-auto -mt-2 sm:hidden"></div>
+            <div class="flex items-center justify-between border-b border-linen-100 dark:border-espresso-800 pb-3">
+                <h3 class="font-serif font-semibold text-lg text-ink-900 dark:text-linen-50">Add new recipe</h3>
+                <button @click="importModalOpen = false; clearSelectedPhoto()" aria-label="Close" class="w-10 h-10 rounded-xl flex items-center justify-center text-ink-400 hover:text-ink-900 dark:hover:text-linen-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Tab Switcher: Photo vs Web URL -->
+            <div class="flex rounded-xl bg-linen-100 dark:bg-espresso-950 p-1 border border-linen-200 dark:border-espresso-800 text-sm font-semibold">
+                <button @click="importTab = 'photo'"
+                        type="button"
+                        class="flex-1 min-h-[40px] rounded-lg transition inline-flex items-center justify-center space-x-1.5"
+                        :class="importTab === 'photo' ? 'bg-white dark:bg-espresso-800 text-brand-600 dark:text-brand-400 shadow-2xs' : 'text-ink-600 dark:text-ink-400'">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                    <span>Photo</span>
+                </button>
+                <button @click="importTab = 'url'"
+                        type="button"
+                        class="flex-1 min-h-[40px] rounded-lg transition inline-flex items-center justify-center space-x-1.5"
+                        :class="importTab === 'url' ? 'bg-white dark:bg-espresso-800 text-brand-600 dark:text-brand-400 shadow-2xs' : 'text-ink-600 dark:text-ink-400'">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path stroke-linecap="round" stroke-linejoin="round" d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                    <span>Web link</span>
+                </button>
+            </div>
+
+            <!-- TAB 1: Photo Scan / Upload -->
+            <div x-show="importTab === 'photo'" class="space-y-4">
+                <p class="text-xs sm:text-sm text-ink-500 dark:text-ink-400 leading-relaxed">
+                    Choose a photo from your library or snap a cookbook page, packet, or handwritten card.
+                </p>
+
+                <!-- Hidden file input supporting both photo library and camera on mobile -->
+                <input type="file"
+                       x-ref="photoInput"
+                       @change="handlePhotoSelected($event)"
+                       accept="image/*"
+                       class="hidden">
+
+                <!-- Upload / Preview Dropzone -->
+                <div x-show="!photoPreviewUrl"
+                     @click="$refs.photoInput.click()"
+                     class="border-2 border-dashed border-linen-300 dark:border-espresso-700 hover:border-brand-500 bg-linen-50 dark:bg-espresso-950/60 rounded-2xl p-6 text-center cursor-pointer transition space-y-2.5 group">
+                    <div class="w-12 h-12 rounded-2xl bg-white dark:bg-espresso-900 border border-linen-200 dark:border-espresso-800 mx-auto flex items-center justify-center text-brand-500 group-hover:scale-105 transition shadow-2xs">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                    </div>
+                    <p class="text-sm font-semibold text-ink-900 dark:text-linen-50">Take photo or choose from library</p>
+                    <p class="text-xs text-ink-500">Cookbook pages, packaging, or handwritten cards</p>
+                </div>
+
+                <!-- Selected Photo Preview -->
+                <template x-if="photoPreviewUrl">
+                    <div class="relative rounded-2xl overflow-hidden bg-linen-100 dark:bg-espresso-950 border border-linen-200 dark:border-espresso-800 p-1">
+                        <img :src="photoPreviewUrl" class="w-full max-h-52 object-contain rounded-xl">
+                        <div class="absolute top-3 right-3 flex items-center space-x-1.5">
+                            <button type="button" @click="$refs.photoInput.click()" class="min-h-[36px] px-3 rounded-xl bg-white/95 dark:bg-espresso-900/95 text-ink-700 dark:text-linen-200 text-xs font-semibold border border-linen-200 dark:border-espresso-700 shadow-xs">
+                                Replace
+                            </button>
+                            <button type="button" @click="clearSelectedPhoto()" class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/90 text-rose-600 dark:text-rose-300 text-xs font-semibold border border-rose-200 dark:border-rose-800 flex items-center justify-center shadow-xs">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- AI Hero Photo Toggle -->
+                <div x-show="aiCapabilities.image_gen">
+                    <label class="flex items-center space-x-2.5 text-xs sm:text-sm text-ink-700 dark:text-linen-200 cursor-pointer select-none min-h-[36px]">
+                        <input type="checkbox" x-model="generateHeroImage" class="w-4 h-4 rounded text-brand-500 border-linen-300 dark:border-espresso-700 focus:ring-0">
+                        <span>Generate finished dish photo</span>
+                    </label>
+                    <p class="text-xs text-ink-500 ml-6.5">Replaces packaging or cookbook photo with a styled photograph of the dish.</p>
+                </div>
+
+                <!-- Progress status text -->
+                <div x-show="photoImportStatus" class="p-3 rounded-xl bg-brand-50 dark:bg-brand-900/25 border border-brand-200 dark:border-brand-700/60 text-xs font-medium text-brand-700 dark:text-brand-300" x-text="photoImportStatus"></div>
+
+                <!-- Submit Button -->
+                <button type="button"
+                        @click="submitPhotoImport()"
+                        :disabled="isImporting || !photoFile"
+                        class="w-full min-h-[48px] rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm flex items-center justify-center space-x-2 disabled:opacity-35 transition shadow-xs">
+                    <span x-text="isImporting ? 'Extracting recipe...' : 'Extract & save recipe'"></span>
+                </button>
+            </div>
+
+            <!-- TAB 2: Web URL -->
+            <div x-show="importTab === 'url'">
+                <form @submit.prevent="submitImport()" class="space-y-4">
+                    <p class="text-xs sm:text-sm text-ink-500 dark:text-ink-400 leading-relaxed">
+                        Paste any recipe link. Ingredients and temperatures are automatically converted to UK metric.
+                    </p>
+                    <div class="relative">
+                        <input type="url"
+                               x-model="importUrl"
+                               placeholder="https://www.bbcgoodfood.com/..."
+                               class="w-full min-h-[48px] bg-linen-50 dark:bg-espresso-950 border border-linen-200 dark:border-espresso-800 rounded-xl pl-3.5 pr-20 py-2.5 text-sm text-ink-900 dark:text-linen-100 placeholder-ink-400 focus:outline-none focus:border-brand-500">
+                        <button type="button"
+                                @click="pasteFromClipboard()"
+                                class="absolute right-2 top-1/2 -translate-y-1/2 min-h-[36px] px-3 rounded-lg bg-linen-200 dark:bg-espresso-800 hover:bg-linen-300 dark:hover:bg-espresso-700 text-ink-700 dark:text-linen-200 text-xs font-semibold transition">
+                            Paste
+                        </button>
+                    </div>
+
+                    <button type="submit"
+                            :disabled="isImporting || !importUrl.trim()"
+                            class="w-full min-h-[48px] rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm flex items-center justify-center space-x-2 disabled:opacity-35 transition shadow-xs">
+                        <span x-text="isImporting ? 'Importing recipe...' : 'Import recipe'"></span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- ================= WAITROSE SHOPPER REVIEW MODAL ================= -->
+    <div x-show="shopperModalOpen"
+         x-transition.opacity
+         @keydown.escape.window="closeShopperModal()"
+         class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+         style="display: none;">
+        <div @click.stop
+             class="w-full sm:max-w-lg max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+            <!-- Header -->
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                <div>
+                    <h3 class="font-bold text-base text-slate-900 dark:text-white">Waitrose shopper review</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400"
+                       x-text="shopperJob ? `Run ${shopperJob.job_id} · ${shopperJob.status.replace('_', ' ')}` : 'Connecting to shopper microservice...'"></p>
+                </div>
+                <div class="flex items-center space-x-1.5">
+                    <button @click="shopperShowSettings = !shopperShowSettings"
+                            class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs transition"
+                            title="Shopper settings">⚙️</button>
+                    <button @click="closeShopperModal()"
+                            class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm transition"
+                            title="Close">✕</button>
+                </div>
+            </div>
+
+            <!-- Settings panel -->
+            <div x-show="shopperShowSettings" class="px-5 py-3 bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 space-y-2">
+                <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400">Shopper endpoint URL</label>
+                <div class="flex space-x-2">
+                    <input type="url" x-model="shopperUrl"
+                           placeholder="http://localhost:8010"
+                           class="flex-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500" />
+                    <button @click="saveShopperUrl()"
+                            class="px-3 py-1.5 rounded-lg bg-slate-800 dark:bg-slate-700 text-white text-xs font-medium hover:bg-slate-700">Save</button>
+                </div>
+                <div class="flex items-center justify-between pt-1">
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400">Refresh your past 30 Waitrose orders for scoring</span>
+                    <button @click="syncWaitroseHistory()"
+                            :disabled="isSyncingShopperHistory"
+                            class="px-2.5 py-1 rounded-lg bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold hover:bg-emerald-600/25 disabled:opacity-40">
+                        <span x-text="isSyncingShopperHistory ? 'Syncing...' : 'Sync history'"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Body -->
+            <div class="p-5 overflow-y-auto space-y-4 flex-1">
+                <!-- Active Waitrose order / amendment context -->
+                <template x-if="shopperOrderContext">
+                    <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px] space-y-1">
+                        <div class="flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300">
+                            <span x-text="`Active Waitrose trolley: #${shopperOrderContext.order_id || 'unknown'} (${shopperOrderContext.order_state || 'open'})`"></span>
+                        </div>
+                        <template x-if="shopperOrderContext.order_state && shopperOrderContext.order_state.toUpperCase().includes('AMEND')">
+                            <div class="text-amber-700 dark:text-amber-300 font-medium">
+                                Amending an existing order — remember to confirm checkout on Waitrose before the cutoff.
+                            </div>
+                        </template>
+                        <template x-if="shopperOrderContext.amendable_order && shopperOrderContext.amendable_order.order_id !== shopperOrderContext.order_id && dismissedAmendOrderId !== shopperOrderContext.amendable_order.order_id">
+                            <div class="flex items-start justify-between gap-2 text-amber-700 dark:text-amber-300 pt-0.5">
+                                <div>
+                                    <span x-text="`Adding to new trolley. Upcoming order #${shopperOrderContext.amendable_order.order_id} is also amendable`"></span>
+                                    <span x-show="shopperOrderContext.amendable_order.amend_cutoff"
+                                          x-text="` until ${new Date(shopperOrderContext.amendable_order.amend_cutoff).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}`"></span>
+                                    <span>.</span>
+                                </div>
+                                <button @click="dismissAmendOrderNotice(shopperOrderContext.amendable_order.order_id)"
+                                        class="px-2 py-0.5 rounded bg-amber-200/70 dark:bg-amber-500/20 hover:bg-amber-200 dark:hover:bg-amber-500/30 text-[10px] font-semibold shrink-0 transition">
+                                    Ignore
+                                </button>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
+                <!-- Pre-shop trolley choice when an amendable order exists -->
+                <template x-if="shopperAwaitingChoice && shopperOrderContext && shopperOrderContext.amendable_order">
+                    <div class="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/40 space-y-3">
+                        <div>
+                            <h3 class="text-sm font-semibold text-slate-900 dark:text-white">Choose Waitrose trolley</h3>
+                            <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5"
+                               x-text="`Ready to add ${shopperPendingItems.length} item${shopperPendingItems.length === 1 ? '' : 's'}. Choose where to add them before starting:`"></p>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border cursor-pointer transition"
+                                   :class="shopperTargetChoice === 'amendable'
+                                       ? 'bg-white dark:bg-slate-900 border-emerald-500 ring-1 ring-emerald-500'
+                                       : 'bg-white/60 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800'">
+                                <input type="radio" name="shopperTarget" value="amendable" x-model="shopperTargetChoice" class="mt-0.5 accent-emerald-600">
+                                <div class="text-xs space-y-0.5">
+                                    <div class="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                        <span x-text="`Amend existing order #${shopperOrderContext.amendable_order.order_id}`"></span>
+                                        <span x-show="shopperOrderContext.default_target === 'amendable'"
+                                              class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold">Default</span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-600 dark:text-slate-400">
+                                        <span x-show="shopperOrderContext.amendable_order.slot_start"
+                                              x-text="`Delivery: ${new Date(shopperOrderContext.amendable_order.slot_start).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}`"></span>
+                                        <span x-show="shopperOrderContext.amendable_order.slot_start && shopperOrderContext.amendable_order.amend_cutoff"> · </span>
+                                        <span x-show="shopperOrderContext.amendable_order.amend_cutoff"
+                                              x-text="`Amend until ${new Date(shopperOrderContext.amendable_order.amend_cutoff).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}`"></span>
+                                    </div>
+                                </div>
+                            </label>
+                            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border cursor-pointer transition"
+                                   :class="shopperTargetChoice === 'new_trolley'
+                                       ? 'bg-white dark:bg-slate-900 border-emerald-500 ring-1 ring-emerald-500'
+                                       : 'bg-white/60 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800'">
+                                <input type="radio" name="shopperTarget" value="new_trolley" x-model="shopperTargetChoice" class="mt-0.5 accent-emerald-600">
+                                <div class="text-xs space-y-0.5">
+                                    <div class="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                        <span x-text="shopperOrderContext.pending_order_id ? `Add to new trolley #${shopperOrderContext.pending_order_id}` : 'Add to new trolley'"></span>
+                                        <span x-show="shopperOrderContext.default_target !== 'amendable'"
+                                              class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold">Default</span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-600 dark:text-slate-400">
+                                        Keep your upcoming delivery unchanged and start a separate trolley.
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                        <div class="flex items-center justify-end gap-2 pt-1">
+                            <button @click="cancelShopperChoice()"
+                                    class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium transition">
+                                Cancel
+                            </button>
+                            <button @click="confirmShopperTarget()"
+                                    :disabled="isSendingToShopper"
+                                    class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition disabled:opacity-50">
+                                Start shopping
+                            </button>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Processing banner -->
+                <div x-show="!shopperAwaitingChoice && (shopperLoadingContext || !shopperJob || shopperJob.status === 'queued' || shopperJob.status === 'processing')"
+                     class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-xs flex items-center space-x-2">
+                    <span class="animate-spin">⏳</span>
+                    <span x-text="shopperLoadingContext ? 'Checking active Waitrose orders...' : 'Matching items against Waitrose history and Gemini decision model...'"></span>
+                </div>
+
+                <!-- Summary counts -->
+                <template x-if="shopperJob">
+                    <div class="grid grid-cols-4 gap-2 text-center">
+                        <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-2">
+                            <div class="text-[10px] text-slate-500 dark:text-slate-400">Added</div>
+                            <div class="text-base font-bold text-emerald-600 dark:text-emerald-400"
+                                 x-text="shopperJob.counts.auto_added + shopperJob.counts.resolved"></div>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-2">
+                            <div class="text-[10px] text-slate-500 dark:text-slate-400">Review</div>
+                            <div class="text-base font-bold text-amber-600 dark:text-amber-400"
+                                 x-text="shopperJob.counts.needs_review"></div>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-2">
+                            <div class="text-[10px] text-slate-500 dark:text-slate-400">Skipped</div>
+                            <div class="text-base font-bold text-slate-500 dark:text-slate-400"
+                                 x-text="shopperJob.counts.skipped"></div>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-2">
+                            <div class="text-[10px] text-slate-500 dark:text-slate-400">Failed</div>
+                            <div class="text-base font-bold text-rose-600 dark:text-rose-400"
+                                 x-text="shopperJob.counts.failed"></div>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Ambiguous items needing review -->
+                <div x-show="shopperReviewItems.length > 0" class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">Items needing review</h4>
+                    <template x-for="item in shopperReviewItems" :key="item.id">
+                        <div class="rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50/40 dark:bg-slate-950/70 p-3.5 space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="text-xs font-bold text-slate-900 dark:text-white"
+                                         x-text="`${item.raw_name} (${item.quantity}${item.unit ? ' ' + item.unit : ''})`"></div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5" x-text="item.reasoning"></div>
+                                </div>
+                                <button @click="resolveShopperItem(item.id, 'skip', null, 1, false)"
+                                        class="px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-[11px] text-slate-700 dark:text-slate-300 shrink-0">
+                                    Skip
+                                </button>
+                            </div>
+                            <div class="space-y-1.5">
+                                <template x-for="cand in item.candidates.slice(0, 4)" :key="cand.product.product_id">
+                                    <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-medium text-slate-900 dark:text-slate-100 truncate" x-text="cand.product.name"></div>
+                                            <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate"
+                                                 x-text="`${cand.product.size || 'standard'} · £${cand.product.price_gbp.toFixed(2)} · ${(cand.combined_score * 100).toFixed(0)}% · ${cand.reason}`"></div>
+                                        </div>
+                                        <button @click="resolveShopperItem(item.id, 'select', cand.product.product_id, item.selected_quantity || 1, true)"
+                                                class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold shrink-0 transition">
+                                            Add &amp; remember
+                                        </button>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Auto-added / processed items -->
+                <div x-show="shopperProcessedItems.length > 0" class="space-y-2">
+                    <h4 class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Processed items</h4>
+                    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800">
+                        <template x-for="item in shopperProcessedItems" :key="item.id">
+                            <div class="p-2.5 flex items-center justify-between gap-2 text-xs">
+                                <div class="min-w-0">
+                                    <div class="font-medium text-slate-900 dark:text-slate-100 truncate" x-text="item.raw_name"></div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate"
+                                         x-text="item.selected_product ? `${item.selected_product.name} (${item.selected_product.size}) × ${item.selected_quantity}` : (item.error || item.reasoning)"></div>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0"
+                                      :class="{
+                                          'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300': item.status === 'auto_added' || item.status === 'resolved',
+                                          'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400': item.status === 'skipped' || item.status === 'pending',
+                                          'bg-rose-100 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300': item.status === 'failed'
+                                      }"
+                                      x-text="item.status.replace('_', ' ')"></span>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Explicit manual amendment checkout footer -->
+            <template x-if="shopperOrderContext && shopperOrderContext.amending_order && shopperOrderContext.order_id">
+                <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 flex items-center justify-between gap-3">
+                    <span class="text-[11px] text-slate-600 dark:text-slate-400"
+                          x-text="shopperJob && shopperJob.counts.needs_review > 0 ? 'Resolve remaining items before confirming.' : `Ready to confirm amendment on #${shopperOrderContext.order_id}`"></span>
+                    <button @click="confirmWaitroseAmendment()"
+                            :disabled="isPlacingWaitroseOrder || !shopperJob || shopperJob.counts.needs_review > 0"
+                            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shrink-0 transition disabled:opacity-40">
+                        <span x-text="isPlacingWaitroseOrder ? 'Confirming...' : 'Confirm amendment'"></span>
+                    </button>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <!-- ================= TOAST NOTIFICATION (TOP-CENTRE) ================= -->
+    <div x-show="toastMessage"
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0 -translate-y-2"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100 translate-y-0"
+         x-transition:leave-end="opacity-0 -translate-y-2"
+         class="fixed top-16 sm:top-20 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-full bg-ink-900/95 dark:bg-linen-100/95 text-linen-50 dark:text-ink-900 border border-espresso-700/60 dark:border-linen-300 text-xs font-semibold shadow-lg pointer-events-none flex items-center space-x-2 whitespace-nowrap max-w-[92vw] truncate"
+         x-text="toastMessage">
+    </div>
+
+
+    <!-- ================= MOBILE BOTTOM NAVIGATION BAR ================= -->
+    <nav class="lg:hidden flex-shrink-0 z-40 bg-linen-50 dark:bg-espresso-950 border-t border-linen-200 dark:border-espresso-800 pb-nav-safe">
+        <div class="max-w-md mx-auto grid grid-cols-4 h-[52px]">
+            <!-- Recipes Tab -->
+            <button @click="currentTab = 'recipes'"
+                    class="flex flex-col items-center justify-center space-y-1 min-h-[48px] transition"
+                    :class="currentTab === 'recipes' ? 'text-brand-600 dark:text-brand-400 font-semibold' : 'text-ink-500 dark:text-ink-400 hover:text-ink-900 dark:hover:text-linen-100'">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path stroke-linecap="round" stroke-linejoin="round" d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                <span class="text-xs tracking-tight">Recipes</span>
+            </button>
+
+            <!-- Planner Tab -->
+            <button @click="currentTab = 'planner'"
+                    class="flex flex-col items-center justify-center space-y-1 min-h-[48px] transition"
+                    :class="currentTab === 'planner' ? 'text-brand-600 dark:text-brand-400 font-semibold' : 'text-ink-500 dark:text-ink-400 hover:text-ink-900 dark:hover:text-linen-100'">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M16 2v4M8 2v4M3 10h18"/></svg>
+                <span class="text-xs tracking-tight">Planner</span>
+            </button>
+
+            <!-- Groceries Tab -->
+            <button @click="currentTab = 'groceries'"
+                    class="flex flex-col items-center justify-center space-y-1 min-h-[48px] transition relative"
+                    :class="currentTab === 'groceries' ? 'text-brand-600 dark:text-brand-400 font-semibold' : 'text-ink-500 dark:text-ink-400 hover:text-ink-900 dark:hover:text-linen-100'">
+                <div class="relative">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m5 11 4-7M19 11l-4-7M2 11h20M3.5 11l1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4M9 11l1 9M15 11l-1 9"/></svg>
+                    <span x-show="groceryItems.filter(i => !i.checked).length > 0"
+                          class="absolute -top-1 -right-2 w-2 h-2 rounded-full bg-brand-500"></span>
+                </div>
+                <span class="text-xs tracking-tight">Groceries</span>
+            </button>
+
+            <!-- Chef Tab -->
+            <button @click="currentTab = 'chat'"
+                    class="flex flex-col items-center justify-center space-y-1 min-h-[48px] transition"
+                    :class="currentTab === 'chat' ? 'text-brand-600 dark:text-brand-400 font-semibold' : 'text-ink-500 dark:text-ink-400 hover:text-ink-900 dark:hover:text-linen-100'">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span class="text-xs tracking-tight">Chef</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- App Logic Script -->
+    <script src="/app.js?v=26"></script>
+    <script>
+
+
+
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW registration error:', err));
+            });
+        }
+    </script>
+</body>
+</html>
+

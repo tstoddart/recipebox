@@ -1,0 +1,12 @@
+[Unit]
+Description=Build Gemini Chef Container Image
+
+[Build]
+# Resulting container image name
+ImageTag=localhost/gemini-chef:latest
+
+# Path to the Containerfile/Dockerfile relative to working directory or absolute
+File=%h/playground/gemini-chef/Dockerfile
+
+# Context directory (defaults to directory containing the build file, or specify project root)
+SetWorkingDirectory=%h/playground/gemini-chef

@@ -1,0 +1,6 @@
+# CLI recipe import utilities (scripts/import_recipe.py)
+google-genai>=2.25.0
+pillow>=10.4.0
+beautifulsoup4>=4.12.0
+pydantic>=2.8.0
+pint>=0.24

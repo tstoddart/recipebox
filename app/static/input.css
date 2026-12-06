@@ -1,0 +1,142 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    background-color: #FAF7F2;
+    color-scheme: light;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  html.dark {
+    background-color: #161412;
+    color-scheme: dark;
+  }
+
+  body {
+    touch-action: manipulation;
+    background-color: #FAF7F2;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* Fix iOS standalone PWA WebKit bug where 100%/100dvh stops ~47-59px short of the physical bottom */
+  @media (display-mode: standalone) {
+    html,
+    body {
+      height: 100vh !important;
+      height: 100lvh !important;
+    }
+    body {
+      bottom: auto !important;
+    }
+  }
+
+  html.dark body {
+    background-color: #161412;
+  }
+
+  /* Ensure mobile form inputs are >= 16px so iOS Safari never auto-zooms on focus */
+  @media (max-width: 640px) {
+    input[type="text"],
+    input[type="url"],
+    input[type="search"],
+    input[type="number"],
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+}
+
+[x-cloak] {
+  display: none !important;
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));
+}
+
+.pb-nav-safe {
+  padding-bottom: max(0px, calc(env(safe-area-inset-bottom, 0px) - 1.25rem));
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pt-safe-bar {
+  padding-top: max(0.75rem, env(safe-area-inset-top, 0.75rem));
+}
+
+/* Clear iOS native progressive status-bar blur in standalone PWA mode */
+@media (display-mode: standalone) {
+  .pt-safe,
+  .pt-safe-bar {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 1rem);
+  }
+}
+
+/* Subtle warm scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D8CCBC;
+  border-radius: 9999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #3A342E;
+  border-radius: 9999px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Markdown prose polish for Chef chat */
+.chat-prose p {
+  margin-bottom: 0.5rem;
+}
+.chat-prose p:last-child {
+  margin-bottom: 0;
+}
+.chat-prose ul,
+.chat-prose ol {
+  margin: 0.4rem 0 0.6rem 1.25rem;
+}
+.chat-prose ul {
+  list-style-type: disc;
+}
+.chat-prose ol {
+  list-style-type: decimal;
+}
+.chat-prose li {
+  margin-bottom: 0.2rem;
+}
+.chat-prose strong {
+  font-weight: 600;
+}
+.chat-prose h1,
+.chat-prose h2,
+.chat-prose h3 {
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 600;
+  margin-top: 0.75rem;
+  margin-bottom: 0.35rem;
+}

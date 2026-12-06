@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="120" fill="#C85A32"/>
+  <rect x="36" y="36" width="440" height="440" rx="92" stroke="#FAF7F2" stroke-opacity="0.22" stroke-width="4"/>
+  <!-- Open recipe book / box emblem -->
+  <path d="M124 176C124 158.327 138.327 144 156 144H218C238.987 144 256 161.013 256 182V354C256 340.745 245.255 330 232 330H156C138.327 330 124 315.673 124 298V176Z" fill="#FAF7F2"/>
+  <path d="M388 176C388 158.327 373.673 144 356 144H294C273.013 144 256 161.013 256 182V354C256 340.745 266.745 330 280 330H356C373.673 330 388 315.673 388 298V176Z" fill="#F3EDE3"/>
+  <!-- Decorative lines on pages -->
+  <line x1="158" y1="204" x2="222" y2="204" stroke="#C85A32" stroke-width="10" stroke-linecap="round"/>
+  <line x1="158" y1="238" x2="210" y2="238" stroke="#C85A32" stroke-opacity="0.55" stroke-width="8" stroke-linecap="round"/>
+  <line x1="158" y1="268" x2="220" y2="268" stroke="#C85A32" stroke-opacity="0.55" stroke-width="8" stroke-linecap="round"/>
+  <!-- Sage leaf bookmark -->
+  <path d="M326 196C346 196 356 210 356 230C336 230 322 216 326 196Z" fill="#4E6E58"/>
+  <line x1="290" y1="268" x2="352" y2="268" stroke="#C85A32" stroke-opacity="0.55" stroke-width="8" stroke-linecap="round"/>
+  <line x1="290" y1="296" x2="338" y2="296" stroke="#C85A32" stroke-opacity="0.4" stroke-width="8" stroke-linecap="round"/>
+  <!-- Spine dot -->
+  <circle cx="256" cy="368" r="8" fill="#FAF7F2" fill-opacity="0.85"/>
+</svg>

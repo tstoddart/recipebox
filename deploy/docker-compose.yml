@@ -1,0 +1,33 @@
+services:
+  mealplanner:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: mealplanner:latest
+    container_name: mealplanner
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.8-flash}
+      - DATA_DIR=/data
+    volumes:
+      - mealplanner_data:/data
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1G
+
+volumes:
+  mealplanner_data:
+    driver: local
+

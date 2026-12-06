@@ -1,0 +1,40 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Database files & runtime data
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/backups/
+data/images/
+
+# Local environment variables / secrets
+.env
+.env.local
+*.secret
+
+# Personal / imported recipe library & generated indexes
+recipes/
+catalog.json
+RECIPES_INDEX.md
+
+# Test artifacts & tool caches
+.playwright-mcp/
+.pytest_cache/
+scripts/audit_results.json
