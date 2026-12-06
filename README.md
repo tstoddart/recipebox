@@ -5,23 +5,22 @@
 <h1 align="center">The Recipe Box</h1>
 
 <p align="center">
-  A self-hosted, mobile-first recipe library, weekly meal planner, smart shopping list, and AI kitchen assistant — built with a single-binary Go backend (~10 MB RSS, pure-Go SQLite with FTS5) and a warm, editorial PWA frontend.
+  <strong>Your calm, self-hosted kitchen companion.</strong><br />
+  A mobile-first recipe library, weekly meal planner, smart shopping list, and optional AI chef — packed into a single ~10 MB Go binary.
 </p>
 
 ---
 
-## Features
+## Why The Recipe Box?
 
-- **Recipe Library & Direct Sharing**: Full-text search (SQLite FTS5), category & tag filtering, favourites, direct shareable `/recipes/<slug>` URLs with native mobile Share Sheet support, and Nextcloud Cookbook-compatible ZIP export.
-- **One-Tap Recipe Import**: Paste any recipe URL (JSON-LD scraper with AI fallback) or snap a photo of a cookbook page / recipe card (multimodal vision extraction + optional styled hero photo generation).
-- **Weekly Meal Planner**: Lunch & dinner scheduling with automatic serving scaling and a **"Tonight's dinner"** quick-launch card on the home screen.
-- **Smart Shopping List**:
-  - Builds a consolidated grocery list from your weekly plan, grouped by supermarket aisle with pantry staples separated.
-  - **"Merge & clean"** merges duplicate ingredients across recipes, converts units cleanly, rounds fractional produce up to practical shopping counts, converts total garlic cloves into whole bulbs, and omits tap water.
-- **Step-by-Step Kitchen Cook Mode**: Large readable steps, Screen Wake Lock so your phone stays awake, tap-to-start step countdown timers with a floating timer bar, and a slide-up Ingredients drawer.
-- **AI Kitchen Chef**: Conversational meal planner grounded in your recipe collection with one-tap action buttons to save recipes, schedule meals, or add groceries — resilient to mobile screen-locks.
-- **LLM-Agnostic**: Works out of the box with **Google Gemini**, any **OpenAI-compatible endpoint** (Ollama, vLLM, llama.cpp, LM Studio, LiteLLM, OpenRouter, OpenAI), or **completely offline (`LLM_PROVIDER=none`)**.
-- **Real-Time Multi-Device Sync**: Server-Sent Events (SSE) keep phones, tablets, and desktops in sync automatically.
+Most self-hosted recipe managers feel like heavy enterprise apps requiring Postgres, multi-container Docker stacks, and hundreds of megabytes of RAM — while polished mobile apps lock your family recipes behind subscriptions and closed clouds.
+
+**The Recipe Box** takes a different approach:
+
+- **Built for actual cooking, not data entry**: A warm, clutter-free PWA with a **"Tonight's dinner"** quick-launch card and a distraction-free **Cook Mode** featuring Screen Wake Lock, tap-to-start step timers, and a slide-up ingredients drawer.
+- **Ridiculously lightweight**: A single static Go binary with embedded SQLite (FTS5) using **~10 MB of RAM**. Runs effortlessly on a Raspberry Pi or a tiny `64M` homelab container — no external database, no background queues, no fuss.
+- **Practical AI, completely optional**: Snap a photo of a cookbook page, paste any recipe URL, chat with a chef grounded in *your* collection, or tidy up your shopping list with one tap. Works with **Google Gemini**, local **Ollama / OpenAI-compatible** models, or **100% offline** (`LLM_PROVIDER=none`).
+- **Made for a real household**: No account management overhead or paywalls. Host it privately (e.g. via Tailscale), install it to your phone's Home Screen, and keep every device in the kitchen in sync in real time.
 
 ---
 
@@ -34,6 +33,20 @@
 | Smart Shopping List | Step-by-Step Cook Mode |
 | :---: | :---: |
 | ![Smart Shopping List](docs/screenshots/groceries.png) | ![Step-by-Step Cook Mode](docs/screenshots/cook-mode.png) |
+
+---
+
+## Key Features
+
+- **Recipe Library & Direct Sharing**: Instant full-text search, category & tag filtering, favourites, shareable `/recipes/<slug>` links with native mobile Share Sheet support, and Nextcloud Cookbook-compatible ZIP export.
+- **One-Tap Recipe Import**: Paste any recipe URL (JSON-LD scraper with AI fallback) or snap a photo of a cookbook page or recipe card (vision extraction + optional styled hero photo generation).
+- **Weekly Meal Planner**: Plan lunches and dinners with automatic serving scaling and a **"Tonight's dinner"** card right on the home screen.
+- **Smart Shopping List**:
+  - Generates a consolidated grocery list from your weekly plan, grouped by supermarket aisle with pantry staples separated.
+  - **"Merge & clean"** combines duplicate ingredients across recipes, converts units cleanly, rounds fractional produce up to practical counts, turns garlic cloves into whole bulbs, and skips tap water.
+- **Kitchen Cook Mode**: Big, readable step-by-step instructions, Screen Wake Lock so your phone stays awake, tap-to-start countdown timers with a floating timer bar, and a slide-up ingredients drawer.
+- **AI Kitchen Chef**: Ask for dinner ideas based on what you already have or love to cook, with one-tap buttons to save recipes, schedule meals, or add groceries — resilient to mobile screen-locks.
+- **Live Multi-Device Sync**: Server-Sent Events (SSE) keep phones, tablets, and desktops updated automatically — tick off an item in the supermarket and it updates everywhere.
 
 ---
 
