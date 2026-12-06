@@ -1,6 +1,12 @@
-# The Recipe Box
+<p align="center">
+  <img src="app/static/icon.svg" alt="The Recipe Box logo" width="88" />
+</p>
 
-A self-hosted, mobile-first recipe library, weekly meal planner, smart shopping list, and AI kitchen assistant — built with a single-binary Go backend (~10 MB RSS, pure-Go SQLite with FTS5) and a warm, editorial PWA frontend.
+<h1 align="center">The Recipe Box</h1>
+
+<p align="center">
+  A self-hosted, mobile-first recipe library, weekly meal planner, smart shopping list, and AI kitchen assistant — built with a single-binary Go backend (~10 MB RSS, pure-Go SQLite with FTS5) and a warm, editorial PWA frontend.
+</p>
 
 ---
 
@@ -16,6 +22,18 @@ A self-hosted, mobile-first recipe library, weekly meal planner, smart shopping 
 - **AI Kitchen Chef**: Conversational meal planner grounded in your recipe collection with one-tap action buttons to save recipes, schedule meals, or add groceries — resilient to mobile screen-locks.
 - **LLM-Agnostic**: Works out of the box with **Google Gemini**, any **OpenAI-compatible endpoint** (Ollama, vLLM, llama.cpp, LM Studio, LiteLLM, OpenRouter, OpenAI), or **completely offline (`LLM_PROVIDER=none`)**.
 - **Real-Time Multi-Device Sync**: Server-Sent Events (SSE) keep phones, tablets, and desktops in sync automatically.
+
+---
+
+## Screenshots
+
+| Recipe Library | Weekly Meal Planner |
+| :---: | :---: |
+| ![Recipe Library](docs/screenshots/library.png) | ![Weekly Meal Planner](docs/screenshots/planner.png) |
+
+| Smart Shopping List | Step-by-Step Cook Mode |
+| :---: | :---: |
+| ![Smart Shopping List](docs/screenshots/groceries.png) | ![Step-by-Step Cook Mode](docs/screenshots/cook-mode.png) |
 
 ---
 
