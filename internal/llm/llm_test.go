@@ -161,6 +161,9 @@ func TestPromptPrefsLocalization(t *testing.T) {
 	if !strings.Contains(ukPrompt, "UK supermarket") || !strings.Contains(ukPrompt, "courgette") {
 		t.Fatalf("expected UK metric default prompt, got: %s", ukPrompt)
 	}
+	if !strings.Contains(ukPrompt, "NEVER label individual item counts as 'pack'") {
+		t.Fatalf("expected pack-unit guardrail in prompt, got: %s", ukPrompt)
+	}
 
 	usPrompt := buildRationalizePrompt([]string{"200g courgette"}, PromptPrefs{Locale: "US", MeasurementSystem: "imperial"})
 	if !strings.Contains(usPrompt, "US CUSTOMARY") || !strings.Contains(usPrompt, "cilantro") {

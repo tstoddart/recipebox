@@ -113,7 +113,7 @@ func buildRationalizePrompt(rawIngredients []string, prefs PromptPrefs) string {
 		unitRules = `3. CONVERT UNITS TO CLEAN US CUSTOMARY & PRACTICAL SHOPPING QUANTITIES:
    - Convert metric weights (g, kg) to ounces (oz) or pounds (lbs) cleanly (e.g. 500g chicken -> 1.1 lbs chicken; 225g cheese -> 8 oz cheese).
    - Convert metric volumes (ml, L) to cups, fl oz, or tbsp cleanly.
-   - Natural counts: keep produce, eggs, bunches, and whole items as natural counts AND round fractional whole items UP to practical whole shopping counts (e.g. 0.375 red pepper -> 1 red pepper; 1.25 zucchini -> 2 zucchini). Never output 3- or 4-decimal-place quantities.
+   - Natural counts: keep produce, eggs, tortillas/wraps, buns, bunches, and whole items as natural counts AND round fractional whole items UP to practical whole shopping counts (e.g. 0.375 red pepper -> 1 red pepper; 1.25 zucchini -> 2 zucchini). Never output 3- or 4-decimal-place quantities. NEVER label individual item counts as 'pack', 'packet', or 'box' without dividing (e.g. 4 flour tortillas -> quantity 4, unit "whole", NEVER quantity 4, unit "pack"; 12 eggs -> quantity 12, unit "whole", NEVER quantity 12, unit "box").
    - Garlic cloves -> bulbs: people cook with cloves but buy garlic by the bulb (~10 cloves per bulb). Always convert total garlic cloves into whole bulbs rounded up (e.g. 1-10 cloves -> 1 bulb garlic; 11-20 cloves -> 2 bulbs garlic).`
 		localeRules = `4. US SUPERMARKET TERMINOLOGY:
    - Use standard US supermarket terminology (e.g., 'all-purpose flour', 'cilantro', 'zucchini', 'heavy cream', 'cornstarch', 'powdered sugar', 'baking soda', 'arugula', 'scallions', 'eggplant').`
@@ -123,7 +123,7 @@ func buildRationalizePrompt(rawIngredients []string, prefs PromptPrefs) string {
    - Convert weights: pounds (lbs) and ounces (oz) to grams (g) or kilograms (kg) (e.g., 3 lbs chicken -> 1.4 kg chicken; 8 oz cheese -> 225g cheese). Round awkward weight decimals cleanly (e.g. 187.5g -> 190g, 337.5g -> 340g).
    - Convert volumes: cups, fluid ounces, pints, quarts to milliliters (ml) or liters (L) (e.g., 1.5 cups heavy cream -> 360 ml; 2 tbsp olive oil -> 30 ml olive oil).
    - Convert cans and packages: convert to standard UK/European metric sizes (e.g., 15 oz can -> 400g can; 28 oz can -> 800g can).
-   - Natural counts: keep produce, eggs, bunches, and whole items as natural counts AND round fractional whole items UP to practical whole shopping counts (e.g. 0.375 red pepper -> 1 red pepper; 1.25 courgette -> 2 courgettes; 0.9375 tbsp garlic powder -> 1 tbsp garlic powder). Never output 3- or 4-decimal-place quantities.
+   - Natural counts: keep produce, eggs, tortillas/wraps, buns, bunches, and whole items as natural counts AND round fractional whole items UP to practical whole shopping counts (e.g. 0.375 red pepper -> 1 red pepper; 1.25 courgette -> 2 courgettes; 0.9375 tbsp garlic powder -> 1 tbsp garlic powder). Never output 3- or 4-decimal-place quantities. NEVER label individual item counts as 'pack', 'packet', or 'box' without dividing (e.g. 4 flour tortillas -> quantity 4, unit "whole", NEVER quantity 4, unit "pack"; 12 eggs -> quantity 12, unit "whole", NEVER quantity 12, unit "box").
    - Garlic cloves -> bulbs: people cook with cloves but buy garlic by the bulb (~10 cloves per bulb). Always convert total garlic cloves into whole bulbs rounded up (e.g. 1-10 cloves -> 1 bulb garlic; 11-20 cloves -> 2 bulbs garlic; 21-30 cloves -> 3 bulbs garlic).`
 		localeRules = `4. UK SUPERMARKET LOCALIZATION & INGREDIENT SUBSTITUTIONS:
    - For US terms with direct UK equivalents, use UK supermarket terminology (e.g., 'plain flour' for all-purpose flour, 'coriander' for cilantro, 'courgette' for zucchini, 'double cream' for heavy cream, 'cornflour' for cornstarch, 'icing sugar' for powdered/confectioners sugar, 'bicarbonate of soda' for baking soda, 'rocket' for arugula, 'spring onions' for scallions, 'aubergine' for eggplant).
@@ -133,7 +133,7 @@ func buildRationalizePrompt(rawIngredients []string, prefs PromptPrefs) string {
 		unitRules = `3. CONVERT ALL US CUSTOMARY UNITS TO CLEAN METRIC UNITS & PRACTICAL SHOPPING QUANTITIES:
    - Convert weights: pounds (lbs) and ounces (oz) to grams (g) or kilograms (kg). Round awkward weight decimals cleanly (e.g. 187.5g -> 190g).
    - Convert volumes: cups, fluid ounces, pints, quarts to milliliters (ml) or liters (L).
-   - Natural counts: keep produce, eggs, bunches, and whole items as natural counts AND round fractional whole items UP to practical whole shopping counts. Never output 3- or 4-decimal-place quantities.
+   - Natural counts: keep produce, eggs, tortillas/wraps, buns, bunches, and whole items as natural counts AND round fractional whole items UP to practical whole shopping counts. Never output 3- or 4-decimal-place quantities. NEVER label individual item counts as 'pack', 'packet', or 'box' without dividing (e.g. 4 flour tortillas -> quantity 4, unit "whole", NEVER quantity 4, unit "pack").
    - Garlic cloves -> bulbs: always convert total garlic cloves into whole bulbs rounded up (~10 cloves per bulb).`
 		localeRules = fmt.Sprintf(`4. SUPERMARKET TERMINOLOGY:
    - Use clear, standard %s supermarket ingredient names.`, prefs.Locale)

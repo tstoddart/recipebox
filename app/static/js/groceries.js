@@ -229,6 +229,7 @@ window.RecipeBoxGroceries = {
             this.shopperJob = null;
             this.shopperAwaitingChoice = false;
             this.shopperPendingItems = unchecked;
+            this.shopperCandidateQtyOverrides = {};
             this._shopperCheckedIds = new Set();
             this._stopShopperStreams();
 
@@ -352,6 +353,77 @@ window.RecipeBoxGroceries = {
                 }
                 this._shopperEventSource.addEventListener('item_updated', () => refresh());
             } catch (e) {}
+        },
+
+        _extractPackCount(product) {
+            if (!product) return null;
+            const size = String(product.size || '').trim();
+            const name = String(product.name || '').trim();
+
+            // Check explicit pack-count size strings like "12s", "6s", "8pk", "6 pack", "x 8", "8 per pack"
+            const sizePatterns = [
+                /\b(\d{1,2})\s*s\b/i,
+                /\b(\d{1,2})\s*(?:pk|pack|packs|per\s+pack|ct|count|pcs|pieces)\b/i,
+                /(?:^|\s)[x×]\s*(\d{1,2})\b/i,
+                /\b(\d{1,2})\s*[x×]\s*\d/i,
+            ];
+            for (const re of sizePatterns) {
+                const m = size.match(re);
+                if (m) {
+                    const n = parseInt(m[1], 10);
+                    if (n >= 2 && n <= 48) return n;
+                }
+            }
+
+            // Check product name for pack counts like "Old El Paso 8 Super Soft Flour Tortillas" or "6 Large Eggs"
+            const namePackPatterns = [
+                /\b(\d{1,2})\s*(?:pk|pack|packs|s)\b/i,
+                /\b(\d{1,2})\s+(?:[a-z]+\s+){0,4}(?:eggs?|tortillas?|wraps?|pittas?|pitas?|buns?|rolls?|bagels?|muffins?|crumpets?|pancakes?|tacos?|shells?|flatbreads?|naans?|croissants?|sausages?|burgers?|fillets?|breasts?|thighs?|drumsticks?)\b/i,
+            ];
+            for (const re of namePackPatterns) {
+                const m = name.match(re);
+                if (m) {
+                    const n = parseInt(m[1], 10);
+                    if (n >= 2 && n <= 48) return n;
+                }
+            }
+            return null;
+        },
+
+        suggestedShopperQuantity(item, product) {
+            const baseQty = Math.max(1, Math.round(Number(item?.selected_quantity || 1)));
+            const needed = Number(item?.quantity || 0);
+            const unit = String(item?.unit || '').trim().toLowerCase();
+            const countUnits = new Set([
+                '', 'whole', 'each', 'ea', 'piece', 'pieces', 'pc', 'pcs',
+                'egg', 'eggs', 'wrap', 'wraps', 'tortilla', 'tortillas',
+                'bun', 'buns', 'roll', 'rolls', 'pitta', 'pittas', 'pita', 'pitas',
+                'slice', 'slices', 'sheet', 'sheets', 'bagel', 'bagels', 'sausage', 'sausages'
+            ]);
+
+            if (needed > 1 && countUnits.has(unit)) {
+                const packCount = this._extractPackCount(product);
+                if (packCount && packCount > 1 && baseQty >= Math.floor(needed)) {
+                    return Math.max(1, Math.ceil(needed / packCount));
+                }
+            }
+            return baseQty;
+        },
+
+        getShopperCandidateQty(item, product) {
+            if (!item || !product) return 1;
+            const key = `${item.id}:${product.product_id}`;
+            if (Object.prototype.hasOwnProperty.call(this.shopperCandidateQtyOverrides, key)) {
+                return this.shopperCandidateQtyOverrides[key];
+            }
+            return this.suggestedShopperQuantity(item, product);
+        },
+
+        adjustShopperCandidateQty(item, product, delta) {
+            if (!item || !product) return;
+            const key = `${item.id}:${product.product_id}`;
+            const current = this.getShopperCandidateQty(item, product);
+            this.shopperCandidateQtyOverrides[key] = Math.max(1, current + delta);
         },
 
         async resolveShopperItem(itemId, action, productId, quantity, remember) {

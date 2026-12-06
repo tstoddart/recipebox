@@ -137,6 +137,7 @@ document.addEventListener('alpine:init', () => {
         shopperLoadingContext: false,
         shopperTargetChoice: 'amendable',
         shopperPendingItems: [],
+        shopperCandidateQtyOverrides: {},
         dismissedAmendOrderId: localStorage.getItem('shopper_dismissed_amend_order_id') || '',
         isSendingToShopper: false,
         isSyncingShopperHistory: false,

@@ -1564,10 +1564,24 @@
                                             <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate"
                                                  x-text="`${cand.product.size || 'standard'} · £${cand.product.price_gbp.toFixed(2)} · ${(cand.combined_score * 100).toFixed(0)}% · ${cand.reason}`"></div>
                                         </div>
-                                        <button @click="resolveShopperItem(item.id, 'select', cand.product.product_id, item.selected_quantity || 1, true)"
-                                                class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold shrink-0 transition">
-                                            Add &amp; remember
-                                        </button>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <div class="inline-flex items-center rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold">
+                                                <button type="button"
+                                                        @click="adjustShopperCandidateQty(item, cand.product, -1)"
+                                                        class="px-2 py-1 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+                                                        aria-label="Decrease quantity">−</button>
+                                                <span class="w-6 text-center text-slate-900 dark:text-white"
+                                                      x-text="getShopperCandidateQty(item, cand.product)"></span>
+                                                <button type="button"
+                                                        @click="adjustShopperCandidateQty(item, cand.product, 1)"
+                                                        class="px-2 py-1 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+                                                        aria-label="Increase quantity">+</button>
+                                            </div>
+                                            <button @click="resolveShopperItem(item.id, 'select', cand.product.product_id, getShopperCandidateQty(item, cand.product), true)"
+                                                    class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold shrink-0 transition">
+                                                Add &amp; remember
+                                            </button>
+                                        </div>
                                     </div>
                                 </template>
                             </div>
