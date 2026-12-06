@@ -273,7 +273,7 @@ window.RecipeBoxGroceries = {
             try {
                 const payload = {
                     list_id: `chef-${this.weekStart || 'list'}`,
-                    source: 'gemini-chef',
+                    source: 'recipebox',
                     skip_pantry_staples: !this.showPantryStaples,
                     items: unchecked,
                 };

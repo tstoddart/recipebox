@@ -26,28 +26,28 @@ podman secret ls
 ```
 
 > **Using Ollama, vLLM, OpenRouter, OpenAI, or Offline Mode?**
-> You can skip `gemini_api_key` and instead set `Environment=LLM_PROVIDER=openai` + `Environment=LLM_BASE_URL=...` + `Environment=LLM_MODEL=...` (or `Environment=LLM_PROVIDER=none` for offline mode) inside `gemini-chef.container`. See [mealplanner.env.example](mealplanner.env.example) for all options.
+> You can skip `gemini_api_key` and instead set `Environment=LLM_PROVIDER=openai` + `Environment=LLM_BASE_URL=...` + `Environment=LLM_MODEL=...` (or `Environment=LLM_PROVIDER=none` for offline mode) inside `recipebox.container`. See [mealplanner.env.example](mealplanner.env.example) for all options.
 
 ---
 
 ## 3. Install Podman Quadlets (`.build`, `.container`, `.volume`)
 
-Copy the project repository to your homelab server (e.g. `~/playground/gemini-chef`):
+Copy the project repository to your homelab server (e.g. `~/playground/recipebox`):
 
 ```bash
 # Create user Quadlet systemd directory
 mkdir -p ~/.config/containers/systemd/
 
 # Copy Quadlet definitions
-cp deploy/gemini-chef.volume ~/.config/containers/systemd/
-cp deploy/gemini-chef.build ~/.config/containers/systemd/
-cp deploy/gemini-chef.container ~/.config/containers/systemd/
+cp deploy/recipebox.volume ~/.config/containers/systemd/
+cp deploy/recipebox.build ~/.config/containers/systemd/
+cp deploy/recipebox.container ~/.config/containers/systemd/
 ```
 
 ### How the Quadlet Files Work Together:
-1. **`gemini-chef.volume`**: Defines the persistent `/data` storage volume for your SQLite database, backups, and recipe images.
-2. **`gemini-chef.build`**: Instructs systemd / Podman to automatically build the container image from the `Dockerfile` in your project folder.
-3. **`gemini-chef.container`**: Defines the systemd service, binds the persistent volume, attaches the `gemini_api_key` Podman secret, publishes strictly on `127.0.0.1:8000`, and enforces defense-in-depth security policies:
+1. **`recipebox.volume`**: Defines the persistent `/data` storage volume for your SQLite database, backups, and recipe images.
+2. **`recipebox.build`**: Instructs systemd / Podman to automatically build the container image from the `Dockerfile` in your project folder.
+3. **`recipebox.container`**: Defines the systemd service, binds the persistent volume, attaches the `gemini_api_key` Podman secret, publishes strictly on `127.0.0.1:8000`, and enforces defense-in-depth security policies:
    - **`ReadOnly=true`**: Read-only container rootfs prevents arbitrary file modification or script dropping.
    - **`DropCapability=ALL`**: Drops all Linux capabilities from the container.
    - **`NoNewPrivileges=true`**: Blocks privilege escalation via setuid binaries.
@@ -66,14 +66,14 @@ Because Quadlet generates native systemd units, you control the app using standa
 systemctl --user daemon-reload
 
 # Start the service (this will build the container on first run)
-systemctl --user start gemini-chef
+systemctl --user start recipebox
 
 # Check logs / build status
-systemctl --user status gemini-chef
-journalctl --user -u gemini-chef -f
+systemctl --user status recipebox
+journalctl --user -u recipebox -f
 
 # Enable auto-start on boot (with lingering for rootless user)
-systemctl --user enable gemini-chef
+systemctl --user enable recipebox
 loginctl enable-linger $USER
 ```
 
@@ -120,15 +120,15 @@ https://<your-server-name>.<your-tailnet-name>.ts.net
 ```bash
 # Pull changes, build and restart
 git pull
-systemctl --user start gemini-chef-build.service
-systemctl --user restart gemini-chef.service
+systemctl --user start recipebox-build.service
+systemctl --user restart recipebox.service
 ```
 
 ### Rotating the API Key
 ```bash
 podman secret rm gemini_api_key
 echo "new-api-key" | podman secret create gemini_api_key -
-systemctl --user restart gemini-chef.service
+systemctl --user restart recipebox.service
 ```
 
 ### 1-Click Backups & Data Export

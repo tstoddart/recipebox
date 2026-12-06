@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tstoddart/gemini-chef/internal/models"
+	"github.com/tstoddart/recipebox/internal/models"
 )
 
 // GeminiClient implements Provider using the Google Gemini REST API.

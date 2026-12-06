@@ -16,9 +16,9 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/tstoddart/gemini-chef/internal/llm"
-	"github.com/tstoddart/gemini-chef/internal/models"
-	"github.com/tstoddart/gemini-chef/internal/recipes"
+	"github.com/tstoddart/recipebox/internal/llm"
+	"github.com/tstoddart/recipebox/internal/models"
+	"github.com/tstoddart/recipebox/internal/recipes"
 )
 
 func (s *Server) handleListRecipes(w http.ResponseWriter, r *http.Request) {

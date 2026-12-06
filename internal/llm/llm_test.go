@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/tstoddart/gemini-chef/internal/models"
+	"github.com/tstoddart/recipebox/internal/models"
 )
 
 func TestGenerateRequestUsesGeminiRESTFieldNames(t *testing.T) {

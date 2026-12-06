@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/tstoddart/gemini-chef/internal/db"
-	"github.com/tstoddart/gemini-chef/internal/models"
-	"github.com/tstoddart/gemini-chef/internal/recipes"
+	"github.com/tstoddart/recipebox/internal/db"
+	"github.com/tstoddart/recipebox/internal/models"
+	"github.com/tstoddart/recipebox/internal/recipes"
 )
 
 func TestParseIngredientString(t *testing.T) {

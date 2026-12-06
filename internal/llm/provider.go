@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/tstoddart/gemini-chef/internal/models"
+	"github.com/tstoddart/recipebox/internal/models"
 )
 
 // ErrNotSupported is returned when a provider does not support a capability (e.g. image generation).

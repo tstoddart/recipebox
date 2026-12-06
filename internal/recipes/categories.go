@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/tstoddart/gemini-chef/internal/models"
+	"github.com/tstoddart/recipebox/internal/models"
 )
 
 var CanonicalCategories = []string{

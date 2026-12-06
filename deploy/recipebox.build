@@ -1,12 +1,12 @@
 [Unit]
-Description=Build Gemini Chef Container Image
+Description=Build The Recipe Box Container Image
 
 [Build]
 # Resulting container image name
-ImageTag=localhost/gemini-chef:latest
+ImageTag=localhost/recipebox:latest
 
 # Path to the Containerfile/Dockerfile relative to working directory or absolute
-File=%h/playground/gemini-chef/Dockerfile
+File=%h/playground/recipebox/Dockerfile
 
 # Context directory (defaults to directory containing the build file, or specify project root)
-SetWorkingDirectory=%h/playground/gemini-chef
+SetWorkingDirectory=%h/playground/recipebox

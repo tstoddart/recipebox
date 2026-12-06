@@ -3,7 +3,7 @@ package llm
 import (
 	"context"
 
-	"github.com/tstoddart/gemini-chef/internal/models"
+	"github.com/tstoddart/recipebox/internal/models"
 )
 
 // NoopClient allows running The Recipe Box completely offline with no LLM configured.

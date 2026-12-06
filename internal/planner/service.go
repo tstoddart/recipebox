@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tstoddart/gemini-chef/internal/db"
-	"github.com/tstoddart/gemini-chef/internal/llm"
-	"github.com/tstoddart/gemini-chef/internal/models"
-	"github.com/tstoddart/gemini-chef/internal/recipes"
+	"github.com/tstoddart/recipebox/internal/db"
+	"github.com/tstoddart/recipebox/internal/llm"
+	"github.com/tstoddart/recipebox/internal/models"
+	"github.com/tstoddart/recipebox/internal/recipes"
 )
 
 type Service struct {

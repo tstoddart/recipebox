@@ -13,12 +13,12 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
-	"github.com/tstoddart/gemini-chef/internal/config"
-	"github.com/tstoddart/gemini-chef/internal/events"
-	"github.com/tstoddart/gemini-chef/internal/llm"
-	"github.com/tstoddart/gemini-chef/internal/models"
-	"github.com/tstoddart/gemini-chef/internal/planner"
-	"github.com/tstoddart/gemini-chef/internal/recipes"
+	"github.com/tstoddart/recipebox/internal/config"
+	"github.com/tstoddart/recipebox/internal/events"
+	"github.com/tstoddart/recipebox/internal/llm"
+	"github.com/tstoddart/recipebox/internal/models"
+	"github.com/tstoddart/recipebox/internal/planner"
+	"github.com/tstoddart/recipebox/internal/recipes"
 )
 
 type chatJobState struct {

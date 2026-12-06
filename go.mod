@@ -1,4 +1,4 @@
-module github.com/tstoddart/gemini-chef
+module github.com/tstoddart/recipebox
 
 go 1.27.3
 

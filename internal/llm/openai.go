@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tstoddart/gemini-chef/internal/models"
+	"github.com/tstoddart/recipebox/internal/models"
 )
 
 // OpenAIClient implements Provider against any OpenAI-compatible HTTP API

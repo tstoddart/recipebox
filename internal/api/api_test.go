@@ -12,13 +12,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tstoddart/gemini-chef/internal/config"
-	"github.com/tstoddart/gemini-chef/internal/db"
-	"github.com/tstoddart/gemini-chef/internal/events"
-	"github.com/tstoddart/gemini-chef/internal/llm"
-	"github.com/tstoddart/gemini-chef/internal/models"
-	"github.com/tstoddart/gemini-chef/internal/planner"
-	"github.com/tstoddart/gemini-chef/internal/recipes"
+	"github.com/tstoddart/recipebox/internal/config"
+	"github.com/tstoddart/recipebox/internal/db"
+	"github.com/tstoddart/recipebox/internal/events"
+	"github.com/tstoddart/recipebox/internal/llm"
+	"github.com/tstoddart/recipebox/internal/models"
+	"github.com/tstoddart/recipebox/internal/planner"
+	"github.com/tstoddart/recipebox/internal/recipes"
 )
 
 func setupTestServer(t *testing.T) (*Server, func()) {

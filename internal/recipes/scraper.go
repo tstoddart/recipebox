@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tstoddart/gemini-chef/internal/models"
+	"github.com/tstoddart/recipebox/internal/models"
 )
 
 var ErrNoSchemaJSONLD = errors.New("no schema.org recipe JSON-LD found on page")

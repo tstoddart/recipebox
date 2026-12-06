@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tstoddart/gemini-chef/internal/db"
-	"github.com/tstoddart/gemini-chef/internal/models"
+	"github.com/tstoddart/recipebox/internal/db"
+	"github.com/tstoddart/recipebox/internal/models"
 )
 
 type Service struct {
