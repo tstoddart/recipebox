@@ -31,7 +31,7 @@ Open `http://127.0.0.1:8000` in your browser (or install to your phone's Home Sc
 
 ## Quick Start (Local Go)
 
-Requires **Go 1.24+**:
+Requires **Go 1.27+**:
 
 ```bash
 export GEMINI_API_KEY="your-key"   # or configure LLM_PROVIDER=openai / none

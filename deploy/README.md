@@ -1,6 +1,6 @@
-# Homelab Deployment Guide: Gemini Chef & Recipe Assistant
+# Homelab Deployment Guide: The Recipe Box
 
-This guide explains how to deploy the Gemini Chef PWA on your homelab server using **Podman Quadlets** (`.build`, `.container`, `.volume`), **Podman Secrets**, and **Tailscale Serve (App)** for secure household HTTPS access.
+This guide explains how to deploy **The Recipe Box** PWA on your homelab server using **Podman Quadlets** (`.build`, `.container`, `.volume`), **Podman Secrets**, and **Tailscale Serve** for secure household HTTPS access.
 
 ---
 
@@ -10,17 +10,23 @@ This guide explains how to deploy the Gemini Chef PWA on your homelab server usi
 
 ---
 
-## 2. Store Your Gemini API Key in Podman Secrets
+## 2. Store Your AI API Key (and Optional Auth Token) in Podman Secrets
 
-Instead of storing API keys in plaintext files, use **Podman Secrets** so systemd injects it directly into the container in-memory:
+Instead of storing API keys in plaintext files, use **Podman Secrets** so systemd injects them directly into the container in-memory:
 
 ```bash
-# For rootless user (recommended):
+# Default (Google Gemini):
 echo "your-actual-gemini-api-key-here" | podman secret create gemini_api_key -
 
-# Verify the secret exists (contents are encrypted/masked)
+# Optional: enable bearer-token auth on /api/* endpoints:
+# echo "a-long-random-token" | podman secret create api_token -
+
+# Verify secrets exist (contents are encrypted/masked)
 podman secret ls
 ```
+
+> **Using Ollama, vLLM, OpenRouter, OpenAI, or Offline Mode?**
+> You can skip `gemini_api_key` and instead set `Environment=LLM_PROVIDER=openai` + `Environment=LLM_BASE_URL=...` + `Environment=LLM_MODEL=...` (or `Environment=LLM_PROVIDER=none` for offline mode) inside `gemini-chef.container`. See [mealplanner.env.example](mealplanner.env.example) for all options.
 
 ---
 
@@ -118,7 +124,7 @@ systemctl --user start gemini-chef-build.service
 systemctl --user restart gemini-chef.service
 ```
 
-### Rotating the Gemini API Key
+### Rotating the API Key
 ```bash
 podman secret rm gemini_api_key
 echo "new-api-key" | podman secret create gemini_api_key -
