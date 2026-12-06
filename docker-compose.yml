@@ -24,6 +24,10 @@ services:
       LOCALE: ${LOCALE:-UK}
       MEASUREMENT_SYSTEM: ${MEASUREMENT_SYSTEM:-metric}
 
+      # Security & rate limiting (optional)
+      API_TOKEN: ${API_TOKEN:-}
+      CHAT_RATE_LIMIT_RPM: ${CHAT_RATE_LIMIT_RPM:-20}
+
       # Storage
       DATA_DIR: /data
     volumes:

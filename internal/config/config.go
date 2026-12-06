@@ -33,6 +33,8 @@ type Config struct {
 	Port              int
 	Debug             bool
 	AllowedOrigins    []string
+	APIToken          string
+	ChatRateLimitRPM  int
 	ShopperURL        string
 	Locale            string
 	MeasurementSystem string
@@ -149,6 +151,18 @@ func Load() *Config {
 		}
 	}
 
+	apiToken := strings.TrimSpace(os.Getenv("API_TOKEN"))
+	if apiToken == "" {
+		apiToken = readSecret("/run/secrets/api_token", "/run/secrets/API_TOKEN")
+	}
+
+	chatRateLimitRPM := 20
+	if rlStr := strings.TrimSpace(os.Getenv("CHAT_RATE_LIMIT_RPM")); rlStr != "" {
+		if n, err := strconv.Atoi(rlStr); err == nil && n >= 0 {
+			chatRateLimitRPM = n
+		}
+	}
+
 	locale := strings.ToUpper(strings.TrimSpace(os.Getenv("LOCALE")))
 	if locale == "" {
 		locale = "UK"
@@ -181,6 +195,8 @@ func Load() *Config {
 		Port:             port,
 		Debug:            debug,
 		AllowedOrigins:    allowedOrigins,
+		APIToken:          apiToken,
+		ChatRateLimitRPM:  chatRateLimitRPM,
 		ShopperURL:        strings.TrimRight(strings.TrimSpace(os.Getenv("SHOPPER_URL")), "/"),
 		Locale:            locale,
 		MeasurementSystem: measurementSystem,

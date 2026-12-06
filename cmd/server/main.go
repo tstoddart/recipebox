@@ -30,18 +30,18 @@ func main() {
 	defer database.Close()
 	log.Println("[INFO] Database connected and schema verified (WAL mode, FTS5).")
 
-	// Run point-in-time daily backup on launch
-	if err := database.CreateDailyBackup(); err != nil {
-		log.Printf("[WARN] Daily backup failed on startup: %v", err)
+	// Ensure today's daily SQLite snapshot exists on launch, and re-check every 6 hours
+	// so midnight UTC rollovers are captured promptly without creating duplicate snapshots.
+	if err := database.EnsureDailyBackup(); err != nil {
+		log.Printf("[WARN] Daily backup check failed on startup: %v", err)
 	}
 
-	// Periodic backup ticker in background goroutine
 	backupTicker := time.NewTicker(6 * time.Hour)
 	defer backupTicker.Stop()
 	go func() {
 		for range backupTicker.C {
-			if err := database.CreateDailyBackup(); err != nil {
-				log.Printf("[WARN] Background backup failed: %v", err)
+			if err := database.EnsureDailyBackup(); err != nil {
+				log.Printf("[WARN] Periodic daily backup check failed: %v", err)
 			}
 		}
 	}()
@@ -68,11 +68,12 @@ func main() {
 
 	addr := fmt.Sprintf("%s:%d", cfg.Host, cfg.Port)
 	httpServer := &http.Server{
-		Addr:         addr,
-		Handler:      server.Router(),
-		ReadTimeout:  30 * time.Second,
-		WriteTimeout: 0, // Disabled so long-lived SSE streams (/api/events) stay open
-		IdleTimeout:  120 * time.Second,
+		Addr:              addr,
+		Handler:           server.Router(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      180 * time.Second, // Exempted for SSE /api/events via ResponseController
+		IdleTimeout:       120 * time.Second,
 	}
 
 	go func() {

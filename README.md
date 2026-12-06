@@ -63,13 +63,15 @@ The Recipe Box supports three provider modes via environment variables:
 
 ## Security & Authentication
 
-**The Recipe Box does not include built-in user accounts or login.** It is designed for private household self-hosting and should **not** be exposed directly to the public internet without an authentication layer in front of it.
+**The Recipe Box does not include multi-user accounts**, and should **not** be exposed directly to the public internet without protection.
 
-Recommended deployment patterns:
+Available security controls:
+- **Optional Bearer-Token Auth (`API_TOKEN`)**: Off by default. Set `API_TOKEN` (or mount `/run/secrets/api_token`) to require `Authorization: Bearer <token>` on all `/api/*` endpoints (`/api/health` remains open for container healthchecks).
+- **Per-IP Chat Rate Limiting (`CHAT_RATE_LIMIT_RPM`)**: Built-in token bucket on `POST /api/chat` (default `20` req/min per IP, burst `5`; set `0` to disable).
 - **Tailscale Serve** (zero open ports, automatic HTTPS, Tailnet identity) — see [deploy/README.md](deploy/README.md) for a full Podman Quadlet + Tailscale Serve guide.
 - **Reverse proxy with auth** (Authelia, Authentik, Cloudflare Access, or Caddy/Nginx Basic Auth).
 
-The container binds to `127.0.0.1:8000` by default in `docker-compose.yml` and runs with a read-only root filesystem, dropped Linux capabilities, and non-root UID `1000`.
+The container binds to `127.0.0.1:8000` by default in `docker-compose.yml` and runs with a read-only root filesystem, dropped Linux capabilities, non-root UID `1000`, `ReadHeaderTimeout: 5s`, and finite `WriteTimeout` (with SSE `/api/events` exempted).
 
 ---
 

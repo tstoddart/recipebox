@@ -46,7 +46,7 @@ func TestDBInitializationAndFTS5(t *testing.T) {
 	}
 
 	// Test daily backup
-	if err := database.CreateDailyBackup(); err != nil {
-		t.Fatalf("failed to create daily backup: %v", err)
+	if err := database.EnsureDailyBackup(); err != nil {
+		t.Fatalf("failed to ensure daily backup: %v", err)
 	}
 }

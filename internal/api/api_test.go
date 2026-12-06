@@ -515,11 +515,11 @@ func TestChatExecuteActionEndpoint(t *testing.T) {
 	// 1. Action: save_recipe (top-level fields)
 	saveAction := models.ExecuteActionPayload{
 		Action: map[string]any{
-			"type":        "save_recipe",
-			"recipe_name": "Quick Avocado Toast",
-			"description": "Smashed avocado on toasted sourdough",
-			"category":    "Breakfast",
-			"ingredients": []string{"2 slices sourdough", "1 avocado", "Pinch chili flakes"},
+			"type":         "save_recipe",
+			"recipe_name":  "Quick Avocado Toast",
+			"description":  "Smashed avocado on toasted sourdough",
+			"category":     "Breakfast",
+			"ingredients":  []string{"2 slices sourdough", "1 avocado", "Pinch chili flakes"},
 			"instructions": []string{"Toast bread", "Mash avocado and spread on toast"},
 		},
 	}

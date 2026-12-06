@@ -152,7 +152,9 @@ func (db *DB) initSchema() error {
 	return nil
 }
 
-func (db *DB) CreateDailyBackup() error {
+// EnsureDailyBackup creates at most one atomic SQLite snapshot per UTC day
+// (safe to call on startup and from a periodic 6-hour ticker) and prunes backups older than 7 days.
+func (db *DB) EnsureDailyBackup() error {
 	if db.backupsDir == "" {
 		return nil
 	}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'recipebox-v28';
+const CACHE_NAME = 'recipebox-v29';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
