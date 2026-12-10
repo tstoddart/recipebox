@@ -1,6 +1,8 @@
 services:
   recipe-box:
-    build: .
+    image: ghcr.io/tstoddart/recipebox:latest
+    # Uncomment to build locally from source instead:
+    # build: .
     container_name: recipe-box
     restart: unless-stopped
     ports:

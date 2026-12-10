@@ -50,24 +50,106 @@ Most self-hosted recipe managers feel like heavy enterprise apps requiring Postg
 
 ---
 
-## Quick Start (Docker Compose)
+## Quick Start
+
+Prebuilt multi-arch (`linux/amd64` & `linux/arm64`) images are published to GitHub Container Registry — no cloning or compiling required.
+
+### 10-Second Tryout (`docker run`)
+
+Run offline immediately (no API key needed):
 
 ```bash
-cp deploy/mealplanner.env.example .env
-# Edit .env with your LLM provider settings (or set LLM_PROVIDER=none for offline mode)
-docker compose up -d --build
+docker run -d --name recipebox \
+  -p 127.0.0.1:8000:8000 \
+  -v recipebox_data:/data \
+  -e LLM_PROVIDER=none \
+  ghcr.io/tstoddart/recipebox:latest
 ```
 
 Open `http://127.0.0.1:8000` in your browser (or install to your phone's Home Screen as a PWA).
 
-## Quick Start (Local Go)
+### Docker Compose (Recommended)
 
-Requires **Go 1.27+**:
+Save as `compose.yml` (or paste into Dockge / Portainer) and run `docker compose up -d`:
+
+```yaml
+services:
+  recipebox:
+    image: ghcr.io/tstoddart/recipebox:latest
+    container_name: recipebox
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      # Choose: "gemini" (default), "openai" (Ollama/vLLM/OpenRouter/OpenAI), or "none" (offline)
+      LLM_PROVIDER: gemini
+      GEMINI_API_KEY: "your-key-here"
+      LOCALE: UK                    # UK, US, EU, AU, etc.
+      MEASUREMENT_SYSTEM: metric    # metric or imperial
+    volumes:
+      - recipebox_data:/data
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  recipebox_data:
+```
+
+<details>
+<summary><strong>Podman Quadlet (1-file systemd setup with auto-updates)</strong></summary>
+
+Save as `~/.config/containers/systemd/recipebox.container`:
+
+```ini
+[Unit]
+Description=The Recipe Box
+After=network-online.target
+
+[Container]
+ContainerName=recipebox
+Image=ghcr.io/tstoddart/recipebox:latest
+AutoUpdate=registry
+UserNS=keep-id
+ReadOnly=true
+DropCapability=ALL
+NoNewPrivileges=true
+Volume=recipebox-data:/data:U,Z
+PublishPort=127.0.0.1:8000:8000
+Environment=LLM_PROVIDER=gemini
+Secret=gemini_api_key,type=env,target=GEMINI_API_KEY
+
+[Service]
+Restart=always
+MemoryMax=64M
+
+[Install]
+WantedBy=default.target
+```
+
+Then enable and start:
 
 ```bash
-export GEMINI_API_KEY="your-key"   # or configure LLM_PROVIDER=openai / none
+echo "your-gemini-api-key" | podman secret create gemini_api_key -
+systemctl --user daemon-reload
+systemctl --user enable --now recipebox
+```
+
+See [deploy/README.md](deploy/README.md) for local source builds and Tailscale Serve setup.
+
+</details>
+
+<details>
+<summary><strong>Run from source (Go 1.27+)</strong></summary>
+
+```bash
+export GEMINI_API_KEY="your-key"   # or LLM_PROVIDER=openai / none
 go run ./cmd/server
 ```
+
+</details>
 
 ---
 
@@ -99,8 +181,9 @@ The Recipe Box supports three provider modes via environment variables:
 Available security controls:
 - **Optional Bearer-Token Auth (`API_TOKEN`)**: Off by default. Set `API_TOKEN` (or mount `/run/secrets/api_token`) to require `Authorization: Bearer <token>` on all `/api/*` endpoints (`/api/health` remains open for container healthchecks).
 - **Per-IP Chat Rate Limiting (`CHAT_RATE_LIMIT_RPM`)**: Built-in token bucket on `POST /api/chat` (default `20` req/min per IP, burst `5`; set `0` to disable).
-- **Tailscale Serve** (zero open ports, automatic HTTPS, Tailnet identity) — see [deploy/README.md](deploy/README.md) for a full Podman Quadlet + Tailscale Serve guide.
-- **Reverse proxy with auth** (Authelia, Authentik, Cloudflare Access, or Caddy/Nginx Basic Auth).
+- **Tailscale Serve** *(recommended for private households)*: Zero open ports, automatic HTTPS, and Tailnet identity (`tailscale serve --bg --https=443 http://127.0.0.1:8000`) — see [deploy/README.md](deploy/README.md).
+- **Cloudflare Tunnel + Cloudflare Access** *(recommended for custom domains)*: Zero open ports, automatic HTTPS on your own domain (e.g. `recipes.yourdomain.com`) with SSE support, and free Zero-Trust login (email OTP / Google / GitHub) in front of the app.
+- **Reverse proxy with auth**: Authelia, Authentik, or Caddy/Nginx Basic Auth.
 
 The container binds to `127.0.0.1:8000` by default in `docker-compose.yml` and runs with a read-only root filesystem, dropped Linux capabilities, non-root UID `1000`, `ReadHeaderTimeout: 5s`, and finite `WriteTimeout` (with SSE `/api/events` exempted).
 
